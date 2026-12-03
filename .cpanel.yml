@@ -1,0 +1,6 @@
+---
+# cPanel → Git Version Control → "Deploy HEAD Commit" runs these tasks.
+# The repository itself is cloned to ~/learnician (document root of new.learnician.com = ~/learnician/public).
+deployment:
+  tasks:
+    - /bin/bash $HOME/learnician/deploy.sh >> $HOME/learnician/storage/logs/deploy.log 2>&1

@@ -40,6 +40,16 @@
 
 `vendor/` уже в архіві, тож Composer на хостингу не потрібен. Якщо Composer є: `composer install --no-dev -o`.
 
+## Деплой через git (рекомендовано)
+
+Репозиторій на GitHub (приватний) → сервер клонує його в `~/learnician` → після кожного `git pull` запускається `deploy.sh`
+(composer install, міграції, кеші, перезапуск черги; сайт на ці секунди в режимі обслуговування).
+
+- `public/build` комітиться: перед комітом змін у CSS/JS виконайте `npm run build` локально (Node на хостингу не потрібен).
+- `vendor/` і `.env` у git не потрапляють; `deploy.sh` сам ставить залежності Composer.
+- Оновлення сайту: локально `git push`, на сервері `cd ~/learnician && git pull && bash deploy.sh`
+  (або cPanel → *Git Version Control* → *Manage* → *Pull or Deploy* → *Update from Remote*, потім *Deploy HEAD Commit*; лог — `storage/logs/deploy.log`).
+
 ## Як працює скрапер
 
 ```
