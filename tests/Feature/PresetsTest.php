@@ -1,0 +1,369 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ScrapeSource;
+use App\Scraping\Discovery;
+use App\Scraping\Extractor;
+use App\Scraping\Normalizer;
+use App\Scraping\Url;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Checks the per-developer presets against real URL shapes / labels seen on their sites. */
+class PresetsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
+
+    private function source(string $developerSlug): ScrapeSource
+    {
+        return ScrapeSource::whereHas('developer', fn ($q) => $q->where('slug', $developerSlug))->firstOrFail();
+    }
+
+    public static function urls(): array
+    {
+        return [
+            ['443-pafilia', 'https://www.pafilia.com/properties/all/paphos/minthis-villas/2-bedroom-aura-villa/', true],
+            ['443-pafilia', 'https://www.pafilia.com/properties/all/athens/iliso-suites/2-bedroom-apartment-304/', false],
+            ['443-pafilia', 'https://www.pafilia.com/ru/property/', false],
+            ['648-leptos-estate', 'https://www.leptosestates.com/properties/3-bedroom-gardens-flat-405-block-3-phase-10-venus-gardens-resort/', true],
+            ['648-leptos-estate', 'https://www.leptosestates.com/de/properties/3-bedroom-apartment-405-block-3-phase-10-venus-gardens/', false],
+            ['648-leptos-estate', 'https://www.leptosestates.com/properties/agios-theodoros-plot/', false],
+            ['inex', 'https://inex-group.com/units/morea-villa-1', true],
+            ['inex', 'https://inex-group.com/projects/morea', false],
+            ['602-aristodemou-developers', 'https://aristodemou-developers.com/property-4824/3-bedroom-apartment-for-sale-in-universal-paphos-with-communal-pool', true],
+            ['602-aristodemou-developers', 'https://aristodemou-developers.com/property-4885/long-term-rent-3-bedroom-apartment-in-paphos-universal', false],
+            ['745-olias-homes', 'https://www.oliashomes.com/en/properties/velaro', true],
+            ['745-olias-homes', 'https://www.oliashomes.com/en/properties/villas', false],
+            ['745-olias-homes', 'https://www.oliashomes.com/de/objekte/velaro', false],
+            ['760-domenica-group', 'https://www.domenicagroup.com/portfolio/la-bella', true],
+            ['760-domenica-group', 'https://www.domenicagroup.com/il/portfolio/waterside', false],
+            ['963-korantina-homes', 'https://korantinahomes.com/projects/soho-resort/', true],
+            ['963-korantina-homes', 'https://korantinahomes.com/projects/', false],
+            ['332-medousa', 'https://medousadevelopers.com/en/project/amara-homes', true],
+            ['332-medousa', 'https://medousadevelopers.com/de/project/golden-hills', false],
+            ['608-island-blue', 'https://www.islandbluecyprus.com/projects/aurora', true],
+            ['608-island-blue', 'https://www.islandbluecyprus.com/projects/search:category-current-projects', false],
+            ['992-kuutio-homes', 'https://kuutiohomes.com/portfolio/el-pez/', true],
+            ['696-lemon-maria-developers', 'https://lemonmaria.com/property/iris-court/', true],
+            ['901-prospecta-development', 'https://prospectadevelopment.com/development/the-avenue-residences/', true],
+            ['901-prospecta-development', 'https://prospectadevelopment.com/ru/development/the-avenue-residences-ru/', false],
+            ['901-prospecta-development', 'https://prospectadevelopment.com/development/', false],
+            ['880-amandi-homes', 'https://www.amandihomes.com/santa-monica-villas', true],
+            ['880-amandi-homes', 'https://www.amandihomes.com/copy-of-iocasti-villas', false],
+            ['880-amandi-homes', 'https://www.amandihomes.com/privacy-policy', false],
+        ];
+    }
+
+    /** @dataProvider urls */
+    #[\PHPUnit\Framework\Attributes\DataProvider('urls')]
+    public function test_url_filters(string $dev, string $url, bool $expected): void
+    {
+        $this->assertSame($expected, app(Discovery::class)->matches($url, $this->source($dev)->discovery), $url);
+    }
+
+    public function test_all_presets_have_valid_regexes(): void
+    {
+        foreach (ScrapeSource::all() as $s) {
+            foreach (['include', 'exclude'] as $k) {
+                if (! empty($s->discovery[$k])) {
+                    $this->assertNotFalse(@preg_match(Discovery::regex($s->discovery[$k]), ''), "{$s->name} {$k}");
+                }
+            }
+        }
+    }
+
+    public function test_pafilia_unit(): void
+    {
+        $html = '<h1>2-Bedroom Apartment, 3rd Floor</h1><ul class="details">
+            <li><strong>Property ID:</strong> <span>104</span></li><li><strong>Price:</strong> <span>€380,000</span></li>
+            <li><strong>Property Size:</strong> <span>95 sqm</span></li><li><strong>Bedrooms:</strong> <span>2</span></li>
+            <li><strong>Bathrooms:</strong> <span>2</span></li><li><strong>Property Status:</strong> <span>For Sale</span></li></ul>';
+        $d = app(Extractor::class)->extract($html, 'https://www.pafilia.com/properties/all/paphos/elysia-blu/2-bedroom-apartment-304/', $this->source('443-pafilia')->extraction);
+        $this->assertEquals(380000, $d['price']);
+        $this->assertEquals(95, $d['area_covered']);
+        $this->assertSame(2, $d['bedrooms']);
+        $this->assertSame('available', $d['sale_status']);
+        $this->assertSame('Elysia Blu', $d['project']);
+        $this->assertSame('Paphos', $d['city']);
+        $this->assertSame(3, $d['floor']);
+    }
+
+    public function test_leptos_unit(): void
+    {
+        $html = '<h1>3 Bedroom Gardens Flat 405</h1><div class="specs">
+            <div><span>Price</span><b>€ 635000</b> PLUS VAT</div><div><span>Location</span><b>Chloraka, Paphos, Cyprus</b></div>
+            <div><span>Status</span><b>FOR SALE</b></div><div><span>Type</span><b>Apartments / Penthouses</b></div>
+            <div><span>Bedroom</span><b>3</b></div><div><span>Bathroom</span><b>2</b></div>
+            <div><span>Total Covered Area</span><b>128.39 m2</b></div><div><span>Project</span><b>Venus Gardens Resort</b></div></div>
+            <div class="gallery"><img src="https://www.leptosestates.com/wp-content/uploads/2023/05/05-scaled-1620x1080.jpg"></div>';
+        $d = app(Extractor::class)->extract($html, 'https://www.leptosestates.com/properties/x/', $this->source('648-leptos-estate')->extraction);
+        $this->assertEquals(635000, $d['price']);
+        $this->assertSame(3, $d['bedrooms']);
+        $this->assertEquals(128.39, $d['area_covered']);
+        $this->assertSame('Venus Gardens Resort', $d['project']);
+        $this->assertSame('Chloraka, Paphos, Cyprus', $d['city']);
+        $this->assertContains('https://www.leptosestates.com/wp-content/uploads/2023/05/05-scaled.jpg', $d['images']);
+    }
+
+    public function test_inex_project_from_url(): void
+    {
+        $d = app(Extractor::class)->extract('<h1>Morea Villa 1</h1><p>Bedrooms 3</p>', 'https://inex-group.com/units/morea-villa-1', $this->source('inex')->extraction);
+        $this->assertSame('Morea', $d['project']);
+        $d = app(Extractor::class)->extract('<h1>x</h1>', 'https://inex-group.com/units/navie-apartment-101-b', $this->source('inex')->extraction);
+        $this->assertSame('Navie', $d['project']);
+    }
+
+    public function test_domenica_price_range_in_k(): void
+    {
+        $html = '<h1>La Bella</h1><ul><li>Status: <b>Sold Out</b></li><li>Price range: <b>€215k - €315k</b></li><li>Location: <b>Koloni, Yeroskipou</b></li></ul>';
+        $d = app(Extractor::class)->extract($html, 'https://www.domenicagroup.com/portfolio/la-bella', $this->source('760-domenica-group')->extraction);
+        $this->assertEquals(215000, $d['price']);
+        $this->assertSame('sold', $d['sale_status']);
+    }
+
+    public function test_price_parsing(): void
+    {
+        $this->assertEquals(215000, Normalizer::price('€215k'));
+        $this->assertEquals(1200000, Normalizer::price('from €1.2m'));
+        $this->assertEquals(635000, Normalizer::price('€ 635000 PLUS VAT'));
+        $this->assertNull(Normalizer::price('Price on call'));
+        $this->assertNull(Normalizer::price('-'));
+    }
+
+    public function test_full_size_images(): void
+    {
+        $this->assertSame('https://www.oliashomes.com/properties/velaro-homes/gallery/01.jpg',
+            Url::fullSize('https://www.oliashomes.com/_next/image?url=%2Fproperties%2Fvelaro-homes%2Fgallery%2F01.jpg%3Fv%3D1795662109&w=3840&q=75'));
+        $this->assertSame('https://static.wixstatic.com/media/ea356a_7b901c~mv2.jpg',
+            Url::fullSize('https://static.wixstatic.com/media/ea356a_7b901c~mv2.jpg/v1/fill/w_568,h_421,q_90/ea356a_7b901c~mv2.jpg'));
+        $this->assertSame('https://lemonmaria.com/wp-content/uploads/2017/02/20231025_125854-rotated.jpg',
+            Url::fullSize('https://lemonmaria.com/wp-content/uploads/2017/02/20231025_125854-rotated-870x420.jpg'));
+        $this->assertSame('https://cypruspropertygallery.com/image/catalog/Homer/HOMER.jpg',
+            Url::fullSize('https://cypruspropertygallery.com/image/cache/catalog/Homer/HOMER-640x480.jpg'));
+        $this->assertSame('https://x.com/a.jpg', Url::fullSize('https://x.com/a.jpg'));
+    }
+
+    private function harbourPage(array $rows): string
+    {
+        $tr = implode('', array_map(fn ($r) => '<tr><td>' . implode('</td><td>', $r) . '</td></tr>', $rows));
+
+        return <<<HTML
+<html><head><title>Harbour - Paphos - Kato Paphos - Island Blue Cyprus</title></head><body>
+<header><nav><a href="/">Home</a></nav></header>
+<h1>Harbour</h1><div class="sub">Paphos - Kato Paphos</div>
+<div class="gallery"><a href="/media/project-images/5992-harbour_orig.jpg"><img src="/media-cache/fit-300x200/project-images/5992-harbour_orig.jpg"></a>
+<a href="/media/project-images/5996-harbour_orig.jpg"><img src="/media-cache/fit-300x200/project-images/5996-harbour_orig.jpg"></a></div>
+<div class="content"><p>Harbour is a contemporary residential development in the heart of Kato Paphos, a short walk from restaurants, shops and the seafront promenade.</p>
+<p>It comprises 21 residences and 2 commercial units, with a rooftop communal pool offering unobstructed sea views.</p></div>
+<h3>Project Units</h3>
+<table><thead><tr><th>Type</th><th>Floor</th><th>Bedrooms</th><th>Bathrooms</th><th>Pool</th><th>Parking</th><th>Availability</th></tr></thead>
+<tbody>{$tr}</tbody></table>
+<a href="https://www.google.com/maps/dir/?api=1&destination=34.758753,32.412279">Get Directions</a>
+<footer><p>© Island Blue. All rights reserved.</p></footer></body></html>
+HTML;
+    }
+
+    public function test_island_blue_project_units_become_properties(): void
+    {
+        $source = $this->source('608-island-blue');
+        $source->update(['auto_apply_updates' => true]);
+        $rows = [
+            ['Shop', 'Ground', '-', '-', '-', 'Covered', 'Sold'],
+            ['Studio', 'Ground', '-', '1', 'Communal', 'Covered', 'Sold'],
+            ['Studio', '1st', '-', '1', 'Communal', 'Covered', 'Sold'],
+            ['Apartment', '1st', '1', '1', 'Communal', 'Covered', 'Reserved'],
+            ['Apartment', '1st', '2', '1', 'Communal', 'Covered', 'Available'],
+            ['Studio', '2nd', '-', '1', 'Communal', 'Covered', 'Sold'],
+            ['Apartment', '2nd', '1', '1', 'Communal', 'Covered', 'Available'],
+            ['Apartment', '2nd', '3', '2', 'Communal', 'Covered', 'Available'],
+        ];
+        $url = 'https://www.islandbluecyprus.com/projects/harbour';
+        $d = app(Extractor::class)->extract($this->harbourPage($rows), $url, $source->extraction);
+
+        $this->assertSame('Harbour', $d['title']);
+        $this->assertSame('Paphos - Kato Paphos', $d['city']);
+        $this->assertStringContainsString('rooftop communal pool', $d['description']);
+        $this->assertStringNotContainsString('rights reserved', $d['description']);
+        $this->assertEqualsWithDelta(34.758753, $d['lat'], 0.00001);
+        $this->assertContains('https://www.islandbluecyprus.com/media/project-images/5992-harbour_orig.jpg', $d['images']);
+        $this->assertCount(8, $d['units']);
+        $this->assertSame(['type' => 'Apartment', 'floor' => 2, 'bedrooms' => 3, 'bathrooms' => 2, 'sale_status' => 'available'], $d['units'][7]);
+        $this->assertSame(0, $d['units'][1]['floor']);
+
+        // approve → project + 7 residential units (shop skipped)
+        $runner = app(\App\Scraping\ScrapeRunner::class);
+        $run = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
+        $item = $runner->store($source, $run, $url, $d);
+        $project = app(\App\Scraping\Applier::class)->approve($item);
+        $units = \App\Models\Property::where('project_id', $project->id)->orderBy('id')->get();
+        $this->assertCount(7, $units);
+        $this->assertSame('Harbour — Apartment, 3-bed, 2nd floor', $units[6]->tr('title'));
+        $this->assertSame(\App\Models\City::where('slug->en', 'paphos-en')->value('id'), $units[6]->city_id);
+        $this->assertSame('apartments', $units[6]->type->slug['en']);
+        $this->assertSame(0, $units[0]->bedrooms);   // studio
+        $this->assertSame('on_sale', $project->fresh()->sale_status);
+        $this->assertSame(0, $project->fresh()->bedrooms_min);
+
+        // public: sold units hidden from listings but shown in the project's table
+        $this->withoutVite();
+        $this->get('/cyprus/en/properties')->assertSee('Harbour — Apartment, 3-bed, 2nd floor')->assertDontSee('Harbour — Studio, ground floor');
+        $this->get("/cyprus/en/project/{$project->routeSlug()}")->assertSee('Harbour — Studio, ground floor');
+
+        // next run: 3-bed gets sold, the 1-bed on 2nd floor disappears
+        $rows[7][6] = 'Sold';
+        unset($rows[6]);
+        $gone = $units[5];
+        $d2 = app(Extractor::class)->extract($this->harbourPage(array_values($rows)), $url, $source->extraction);
+        $run2 = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
+        $runner->store($source, $run2, $url, $d2);
+        $this->assertSame('sold', $units[6]->fresh()->sale_status);
+        $this->assertNull(\App\Models\Property::find($gone->id));
+        $this->get("/cyprus/en/property/{$gone->id}-{$gone->slug}")->assertStatus(301);
+        $this->assertCount(6, \App\Models\Property::where('project_id', $project->id)->get());
+
+        // whole project vanishes → project and its units deleted
+        app(\App\Scraping\Applier::class)->removeGone($project->fresh());
+        $this->assertSame(0, \App\Models\Property::where('scraped_item_id', $item->id)->count());
+    }
+
+    public function test_kuutio_project_page(): void
+    {
+        $html = <<<'HTML'
+<html><head><title>El Pez | Property Development in Pafos | Kuutio Homes</title>
+<meta property="og:image" content="https://kuutiohomes.com/wp-content/uploads/2019/10/New-Overview-Layout-05-768x468-1.jpg"></head><body>
+<header><nav><a href="/about-us/">About Us</a><a href="/projects/">Projects</a></nav><img src="/wp-content/uploads/logo.png"></header>
+<h1 class="elementor-heading-title">El Pez</h1>
+<a href="#">Visit website</a>
+<ul class="anchors"><li><a href="#overview">Overview</a></li><li><a href="#description">Description</a></li><li><a href="#amenities">Amenities</a></li><li><a href="#location">Location</a></li></ul>
+<h3>Overview</h3>
+<p>Luxury beachfront villas in Yeroskipou, under 10 minutes from the airport.</p>
+<ul class="elementor-icon-list-items">
+ <li><span class="elementor-icon-list-text"><b>Status</b><span>Under study</span></span></li>
+ <li><span class="elementor-icon-list-text"><b>Area</b><span>5,844 m²</span></span></li>
+ <li><span class="elementor-icon-list-text"><b>Location</b><span>Yeroskipou Beach, Pafos</span></span></li>
+ <li><span class="elementor-icon-list-text"><b>Type</b><span>Luxury Beachfront Residences</span></span></li>
+ <li><span class="elementor-icon-list-text"><b>Total Villas</b><span>7</span></span></li>
+</ul>
+<h2>Description</h2>
+<div class="elementor-text-editor"><p>El Pez consists of seven five-bedroom luxury villas spread over three levels, right on Yeroskipou beach.</p>
+<p>The ground floor has an open-plan kitchen, dining and living area with sliding doors to a veranda and sea views.</p>
+<p>The first floor has three en-suite bedrooms; the master bedroom has a walk-in wardrobe.</p></div>
+<h2>Gallery</h2>
+<div class="elementor-gallery"><a href="https://kuutiohomes.com/wp-content/uploads/2022/02/006-scaled.jpg"><img src="https://kuutiohomes.com/wp-content/uploads/2022/02/006-300x200.jpg"></a>
+<a href="https://kuutiohomes.com/wp-content/uploads/2022/02/007-scaled.jpg"><img src="https://kuutiohomes.com/wp-content/uploads/2022/02/007-300x200.jpg"></a></div>
+<h2>Amenities</h2>
+<div class="icon-box"><i class="icon"></i><h5>VRV air conditioning system</h5></div>
+<div class="icon-box"><i class="icon"></i><h5>Infinity pool</h5></div>
+<div class="icon-box"><i class="icon"></i><h5>CCTV</h5></div>
+<div class="icon-box"><i class="icon"></i><h5>Underfloor heating</h5></div>
+<h2>Plans</h2><div><a>Master Plan</a><a>Villa A</a></div>
+<h2>Location</h2>
+<iframe src="https://maps.google.com/maps?q=Yeroskipou%20Municipal%20Beach&t=m&z=13&output=embed"></iframe>
+<p>Yeroskipou Municipal Beach</p>
+<h4>Key Transport</h4>
+<ul><li><span>Coast</span><span>Beachfront</span></li><li><span>Airport</span><span>10 km</span></li><li><span>Hospital</span><span>7 km</span></li>
+<li><span>Supermarket</span><span>1 km</span></li><li><span>Park</span><span>500 m</span></li><li><span>Bus Station</span><span>50 m</span></li></ul>
+<h2>Enquiry</h2><form><select><option>El Pez</option><option>Elysian</option></select></form>
+<footer><p>© 2025 – Kuutio Homes</p></footer>
+</body></html>
+HTML;
+        $source = $this->source('992-kuutio-homes');
+        $d = app(Extractor::class)->extract($html, 'https://kuutiohomes.com/portfolio/el-pez/', $source->extraction);
+
+        $this->assertSame('El Pez', $d['title']);
+        $this->assertSame('Under study', $d['construction_status']);
+        $this->assertEquals(5844, $d['area_plot']);
+        $this->assertSame('Yeroskipou Beach, Pafos', $d['city']);
+        $this->assertSame(7, $d['units_total']);
+        $this->assertSame('Villas', $d['type']);
+        $this->assertSame(5, $d['bedrooms']);
+        $this->assertStringContainsString('seven five-bedroom luxury villas', $d['description']);
+        $this->assertStringContainsString('walk-in wardrobe', $d['description']);
+        $this->assertStringNotContainsString('under 10 minutes', $d['description']);
+        $this->assertSame(['VRV air conditioning system', 'Infinity pool', 'CCTV', 'Underfloor heating'], $d['features']);
+        $this->assertContains('https://kuutiohomes.com/wp-content/uploads/2022/02/006-scaled.jpg', $d['images']);
+
+        $nearby = \App\Scraping\Applier::nearby($d['nearby']);
+        $this->assertSame(['name' => 'Airport', 'distance' => '10 km'], $nearby[0]);
+        $this->assertCount(5, $nearby);
+
+        // approve → project with all details, published page shows them
+        $runner = app(\App\Scraping\ScrapeRunner::class);
+        $run = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
+        $project = app(\App\Scraping\Applier::class)->approve($runner->store($source, $run, 'https://kuutiohomes.com/portfolio/el-pez/', $d));
+        $project->refresh();
+        $this->assertSame('planned', $project->construction_status);
+        $this->assertEquals(5844, $project->area_plot);
+        $this->assertSame(7, $project->units_total);
+        $this->assertSame(5, $project->bedrooms_min);
+        $this->assertSame('new-build-villas', $project->type->slug['en']);
+        $this->assertSame('yeroskipou', $project->city->slug['en']);
+        $this->assertCount(4, $project->amenities);
+
+        $this->withoutVite();
+        $this->get("/cyprus/en/project/{$project->routeSlug()}")->assertOk()
+            ->assertSee('5,844')->assertSee('Infinity pool')->assertSee('Airport')->assertSee('10 km');
+    }
+
+    public function test_olias_project_page(): void
+    {
+        $img = fn ($f) => '/_next/image?url=%2Fproperties%2Fvelaro-homes%2F' . $f . '%3Fv%3D1795662109&amp;w=3840&amp;q=75&amp;dpl=dpl_2NZp';
+        $html = <<<HTML
+<html><head><title>Velaro Homes: High-End Villas at Sea Caves | OLIAS</title>
+<meta name="description" content="Exclusive high-end villas at Sea Caves: superior craftsmanship &amp; premium materials ✓ sea views ✓ private pool ➤ View now!">
+<meta property="og:image" content="https://www.oliashomes.com/properties/velaro-homes/cover.jpg"></head><body>
+<header><nav><a href="/en/properties/villas">Villas</a></nav><img src="/_next/image?url=%2Flogo.svg&amp;w=256&amp;q=75"></header>
+<section><h1>Velaro Homes</h1><img src="{$img('gallery%2F01.jpg')}" alt=""><img src="{$img('gallery%2F02.jpg')}" alt=""></section>
+<section><span>The project</span>
+ <p>Velaro Homes is a collection of 19 high-end villas above the Sea Caves, combining contemporary architecture with high-performance living.</p>
+ <p>Each villa is laid out on two levels with private bedroom areas, a private pool and uninterrupted sea views.</p>
+ <div><div><span>Location</span><span>Sea Caves, Paphos, Cyprus</span></div><div><span>Units</span><span>19</span></div>
+ <div><span>Bedrooms</span><span>3–4</span></div><div><span>Type</span><span>High-End Luxury Villas</span></div></div>
+</section>
+<section><span>Gallery</span><img src="{$img('gallery%2F03.jpg')}"><img src="{$img('gallery%2F01.jpg')}"></section>
+<section><h2>The master plan of your villa.</h2><p>On request</p></section>
+<section><h2>Everything essential within minutes.</h2><p>Beaches, schools and the airport are a short distance away. From €1,000 deposit.</p>
+<a href="https://maps.google.com/?q=Paphos%20Cyprus">Open in Google Maps →</a></section>
+<section><h2>Team</h2><img src="/_next/image?url=%2Fteam%2Fceo.jpg&amp;w=640&amp;q=75"></section>
+<footer>© 2026 OLIAS</footer></body></html>
+HTML;
+        $source = $this->source('745-olias-homes');
+        $d = app(Extractor::class)->extract($html, 'https://www.oliashomes.com/en/properties/velaro', $source->extraction);
+
+        $this->assertSame('Velaro Homes', $d['title']);
+        $this->assertSame('Sea Caves, Paphos, Cyprus', $d['city']);
+        $this->assertSame(19, $d['units_total']);
+        $this->assertSame(3, $d['bedrooms']);
+        $this->assertSame(4, $d['bedrooms_max']);
+        $this->assertSame('High-End Luxury Villas', $d['type']);
+        $this->assertArrayNotHasKey('price', $d);                         // "€1,000 deposit" must not become the price
+        $this->assertStringContainsString('19 high-end villas above the Sea Caves', $d['description']);
+        $this->assertStringContainsString('private pool', $d['description']);
+        $this->assertSame([
+            'https://www.oliashomes.com/properties/velaro-homes/cover.jpg',
+            'https://www.oliashomes.com/properties/velaro-homes/gallery/01.jpg',
+            'https://www.oliashomes.com/properties/velaro-homes/gallery/02.jpg',
+            'https://www.oliashomes.com/properties/velaro-homes/gallery/03.jpg',
+        ], $d['images']);
+
+        $runner = app(\App\Scraping\ScrapeRunner::class);
+        $run = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
+        $project = app(\App\Scraping\Applier::class)->approve($runner->store($source, $run, 'https://www.oliashomes.com/en/properties/velaro', $d))->fresh();
+        $this->assertSame('peyia', $project->city->slug['en']);            // Sea Caves is in Peyia
+        $this->assertSame('new-build-villas', $project->type->slug['en']);
+        $this->assertSame(19, $project->units_total);
+        $this->assertSame(3, $project->bedrooms_min);
+        $this->assertSame(4, $project->bedrooms_max);
+        $this->assertCount(4, $project->images);
+
+        $this->withoutVite();
+        $this->get("/cyprus/en/project/{$project->routeSlug()}")->assertOk()->assertSee('3–4')->assertSee('19');
+    }
+}

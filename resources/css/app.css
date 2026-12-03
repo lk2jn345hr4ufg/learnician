@@ -1,0 +1,77 @@
+@import '@fontsource-variable/manrope/index.css';
+@import 'tailwindcss';
+
+@source '../views/**/*.blade.php';
+@source '../../app/Http/Controllers/**/*.php';
+
+@theme {
+    --font-sans: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --color-sea-50: #effbfb;
+    --color-sea-100: #d6f3f4;
+    --color-sea-200: #b0e6ea;
+    --color-sea-500: #1597a5;
+    --color-sea-600: #0f7a88;
+    --color-sea-700: #12626e;
+    --color-sea-800: #15505a;
+    --color-sea-900: #0c343c;
+    --color-sand-50: #fbf8f3;
+    --color-sand-100: #f4ede1;
+    --color-sand-400: #d8a95b;
+    --color-sand-500: #c98f36;
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sea-500 focus-visible:ring-offset-2 disabled:opacity-50;
+}
+
+@utility btn-primary {
+    @apply btn bg-sea-600 text-white hover:bg-sea-700;
+}
+
+@utility btn-ghost {
+    @apply btn border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50;
+}
+
+@utility btn-danger {
+    @apply btn bg-rose-600 text-white hover:bg-rose-700;
+}
+
+@layer components {
+    .container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+    .input { @apply block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sea-500 focus:ring-2 focus:ring-sea-500/20 focus:outline-none; }
+    .label { @apply mb-1.5 block text-xs font-semibold tracking-wide text-slate-500 uppercase; }
+    .chip { @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold; }
+    .card { @apply rounded-2xl border border-slate-200/80 bg-white; }
+    .prose-lite p { @apply mb-3 leading-relaxed; }
+    .prose-lite ul { @apply mb-3 list-disc pl-5; }
+    .prose-lite ol { @apply mb-3 list-decimal pl-5; }
+    .prose-lite h2 { @apply mt-6 mb-2 text-xl font-bold text-slate-900; }
+    .prose-lite h3 { @apply mt-5 mb-2 text-lg font-bold text-slate-900; }
+    .prose-lite a { @apply text-sea-700 underline; }
+    .prose-lite img { @apply my-4 h-auto max-w-full rounded-xl; }
+    .prose-lite h4 { @apply mt-4 mb-1 font-bold text-slate-900; }
+    .prose-lite table { @apply my-5 block w-full overflow-x-auto border-collapse text-sm; }
+    .prose-lite th { @apply border-b-2 border-slate-200 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-700; }
+    .prose-lite td { @apply border-b border-slate-100 px-3 py-2 align-top; }
+    .prose-lite blockquote { @apply my-4 border-l-4 border-sea-200 pl-4 text-slate-600 italic; }
+    .prose-lite iframe { @apply my-4 aspect-video h-auto w-full rounded-xl; }
+    /* calculators imported from the old blog */
+    .prose-lite input:not([type=checkbox]):not([type=radio]), .prose-lite select, .prose-lite textarea { @apply mb-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm; }
+    .prose-lite button { @apply mr-2 mb-2 rounded-lg bg-sea-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sea-700; }
+    .prose-lite label { @apply mb-1 block text-sm font-medium text-slate-700; }
+
+    /* admin */
+    .tag { @apply inline-block rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600; }
+    .tag-published, .tag-available, .tag-on_sale, .tag-success, .tag-approved { @apply bg-emerald-50 text-emerald-700; }
+    .tag-draft, .tag-pending, .tag-running { @apply bg-amber-50 text-amber-700; }
+    .tag-reserved, .tag-partial { @apply bg-orange-50 text-orange-700; }
+    .tag-sold, .tag-sold_out, .tag-off_market, .tag-failed, .tag-rejected, .tag-gone { @apply bg-rose-50 text-rose-700; }
+    .tag-new { @apply bg-sky-50 text-sky-700; }
+    .tag-updated { @apply bg-violet-50 text-violet-700; }
+    .tag-returned { @apply bg-teal-50 text-teal-700; }
+    .muted { @apply text-slate-400; }
+    .tbl { @apply w-full text-left text-sm; }
+    .tbl th { @apply border-b border-slate-200 px-3 py-2 text-xs font-semibold tracking-wide text-slate-500 uppercase; }
+    .tbl td { @apply border-b border-slate-100 px-3 py-2 align-top; }
+    .tbl tr:hover td { @apply bg-slate-50/60; }
+}

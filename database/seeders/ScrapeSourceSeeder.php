@@ -1,0 +1,369 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Country;
+use App\Models\Developer;
+use App\Models\ScrapeSource;
+use Illuminate\Database\Seeder;
+
+/**
+ * Scrape sources for the developers on learnician.com.
+ *
+ * Presets were written from each site's public sitemap / listing pages and the field labels shown on
+ * their property pages (Nov 2026). Labels are matched case-insensitively ("Bedrooms: 3", <dt>Bedrooms</dt><dd>3</dd>…).
+ * Sources are created INACTIVE — press "Test" in Admin → Sources, then enable.
+ * Re-running this seeder updates discovery/extraction of preset sources (your "Active" flag is kept).
+ *
+ * entity "property" = one page per unit (apartment 302, villa 5);
+ * entity "project"  = one page per development (the site has no per-unit pages). If the project page
+ *                    has a units/availability table ("units" rule), every row becomes a Property linked to it.
+ */
+class ScrapeSourceSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $cy = Country::where('code', 'cyprus')->firstOrFail();
+
+        foreach ($this->presets() as $slug => $p) {
+            $dev = Developer::where('slug', $slug)->first();
+            if (! $dev) {
+                continue;
+            }
+            $dev->update(['website' => $p['website']]);
+            if (! empty($p['default_city'])) {
+                $p['defaults']['city_id'] = \App\Models\City::where('slug->en', $p['default_city'])->value('id');
+            }
+
+            $source = ScrapeSource::where('developer_id', $dev->id)->orderBy('id')->first()
+                ?? new ScrapeSource(['developer_id' => $dev->id, 'is_active' => false]);
+
+            $source->fill([
+                'country_id' => $cy->id,
+                'name' => $dev->name,
+                'base_url' => $p['website'],
+                'entity' => $p['entity'],
+                'discovery' => $p['discovery'],
+                'extraction' => $p['extraction'] ?? [],
+                'defaults' => array_merge(['locale' => 'en'], $source->defaults ?? [], $p['defaults'] ?? []),
+                'notes' => $p['notes'] ?? null,
+            ])->save();
+        }
+    }
+
+    /** Shared rule snippets */
+    private const SOLD_MAP = ['sold out' => 'sold', 'sold' => 'sold', 'reserv' => 'reserved', 'resale' => 'available', 'for sale' => 'available', 'available' => 'available', 'on sale' => 'available'];
+
+    private function presets(): array
+    {
+        $status = fn (array $labels) => ['label' => $labels, 'map' => self::SOLD_MAP, 'default' => 'available'];
+
+        return [
+            // ───── Unit-level sites ─────
+            '477-property-gallery' => [
+                'website' => 'https://cypruspropertygallery.com',
+                'entity' => 'property',
+                'notes' => 'No sitemap.xml — crawls the two listing pages. Unit URLs: /sale-en/zhilaya-nedvizhimost-en/appartamenti-en/{slug}',
+                'discovery' => [
+                    'type' => 'listing',
+                    'start_urls' => [
+                        'https://cypruspropertygallery.com/sale-en/zhilaya-nedvizhimost-en/appartamenti-en',
+                        'https://cypruspropertygallery.com/sale-en/zhilaya-nedvizhimost-en/doma-villi-en',
+                    ],
+                    'link_selector' => 'a',
+                    'include' => '#/sale-en/zhilaya-nedvizhimost-en/(appartamenti-en|doma-villi-en)/[^/?\#]+/?$#',
+                    'exclude' => '#/page-\d+/?$#',
+                    'next_selector' => '.pagination a, a[rel=next], .page-numbers a, .pager a',
+                    'max_pages' => 40,
+                ],
+            ],
+
+            'aristo' => [
+                'website' => 'https://www.aristodevelopers.com',
+                'entity' => 'property',
+                'notes' => 'Units: /properties/{slug} (500+ in sitemap, most sold — sold ones are auto-skipped). /property/{slug} are project pages.',
+                'discovery' => [
+                    'type' => 'sitemap', 'url' => 'https://www.aristodevelopers.com/sitemap.xml',
+                    'include' => '#/properties/[^/?\#]+/?$#', 'exclude' => '#temp-name#', 'limit' => 3000,
+                ],
+                'extraction' => [
+                    'title' => 'h1',
+                    'project' => ['selector' => 'h1', 'regex' => '^(.+?)\s+[-–]\s+'],
+                    'price' => ['label' => ['Price'], 'strict' => true],
+                    'bedrooms' => ['label' => ['Bedrooms']],
+                    'bathrooms' => ['label' => ['Bathrooms'], 'strict' => true],
+                    'area_covered' => ['label' => ['Total covered area'], 'strict' => true],
+                    'area_veranda' => ['label' => ['Covered verandas'], 'strict' => true],
+                    'area_plot' => ['label' => ['Plot size'], 'strict' => true],
+                    'floor' => ['strict' => true],
+                    'city' => ['label' => ['Area']],
+                    'type' => ['label' => ['Type']],
+                    'sale_status' => $status(['Status']),
+                    'construction_status' => ['label' => ['Construction Stage']],
+                ],
+            ],
+
+            '443-pafilia' => [
+                'website' => 'https://www.pafilia.com',
+                'entity' => 'property',
+                'notes' => 'Units: /properties/all/{city}/{project}/{unit}/ from property-sitemap.xml. Athens (Greece) excluded.',
+                'discovery' => [
+                    'type' => 'sitemap', 'url' => 'https://www.pafilia.com/property-sitemap.xml',
+                    'include' => '#/properties/all/[^/]+/[^/]+/[^/]+/?$#', 'exclude' => '#/all/(athens|greece)/#',
+                ],
+                'extraction' => [
+                    'title' => 'h1',
+                    'price' => ['label' => ['Price'], 'strict' => true],
+                    'bedrooms' => ['label' => ['Bedrooms']],
+                    'bathrooms' => ['label' => ['Bathrooms']],
+                    'area_covered' => ['label' => ['Property Size', 'Covered Area', 'Internal Area'], 'strict' => true],
+                    'sale_status' => $status(['Property Status', 'Status']),
+                    'project' => ['from' => 'url', 'regex' => '/all/[^/]+/([^/]+)/', 'type' => 'title'],
+                    'city' => ['from' => 'url', 'regex' => '/all/([^/]+)/', 'type' => 'title'],
+                    'floor' => ['selector' => 'h1', 'regex' => '(\d+)(?:st|nd|rd|th)\s+floor', 'strict' => true],
+                ],
+            ],
+
+            '648-leptos-estate' => [
+                'website' => 'https://www.leptosestates.com',
+                'entity' => 'property',
+                'notes' => 'Sitemap index with property-sitemap1..10. English unit pages only (no /de/ /ru/ /zh-hans/). Plots excluded.',
+                'discovery' => [
+                    'type' => 'sitemap', 'url' => 'https://www.leptosestates.com/sitemap.xml',
+                    'include' => '#leptosestates\.com/properties/[^/]+/?$#', 'exclude' => '#plot#', 'limit' => 3000,
+                ],
+                'extraction' => [
+                    'title' => 'h1',
+                    'price' => ['label' => ['Price'], 'strict' => true],
+                    'bedrooms' => ['label' => ['Bedroom']],
+                    'bathrooms' => ['label' => ['Bathroom']],
+                    'area_covered' => ['label' => ['Total Covered Area', 'Covered Area'], 'strict' => true],
+                    'city' => ['label' => ['Location']],
+                    'type' => ['label' => ['Type']],
+                    'project' => ['label' => ['Project']],
+                    'sale_status' => $status(['Status']),
+                    'floor' => ['strict' => true],
+                ],
+            ],
+
+            'inex' => [
+                'website' => 'https://inex-group.com',
+                'entity' => 'property',
+                'notes' => 'Units: /units/{project}-{type}-{n}. Webflow site; images on cdn.prod.website-files.com.',
+                'discovery' => ['type' => 'sitemap', 'url' => 'https://inex-group.com/sitemap.xml', 'include' => '#/units/[^/]+/?$#'],
+                'extraction' => [
+                    'title' => 'h1',
+                    'price' => ['label' => ['Price'], 'strict' => true],
+                    'bedrooms' => ['label' => ['Bedrooms']],
+                    'bathrooms' => ['label' => ['Bathrooms']],
+                    'area_covered' => ['label' => ['Total covered area', 'Internal area'], 'strict' => true],
+                    'area_veranda' => ['label' => ['Covered areas'], 'strict' => true],
+                    'area_plot' => ['label' => ['Plot area'], 'strict' => true],
+                    'city' => ['label' => ['Location']],
+                    'type' => ['label' => ['Type']],
+                    'sale_status' => $status(['Status']),
+                    'project' => ['from' => 'url', 'regex' => '/units/(.+?)-(?:villa|apartment|townhouse|penthouse|maisonette|house|flat|studio|bungalow|duplex)', 'type' => 'title'],
+                    'floor' => ['strict' => true],
+                ],
+            ],
+
+            '602-aristodemou-developers' => [
+                'website' => 'https://aristodemou-developers.com',
+                'entity' => 'property',
+                'notes' => 'Agency-style site (also resales and rentals). Rentals excluded by URL. Gallery is loaded by JS — usually only the main photo (og:image).',
+                'discovery' => [
+                    'type' => 'listing', 'start_urls' => ['https://aristodemou-developers.com/properties-for-sale/'],
+                    'link_selector' => 'a', 'include' => '#/property-\d+/#', 'exclude' => '#rent#i',
+                    'next_selector' => '.pagination a, a.next, a[rel=next], .page-numbers a', 'max_pages' => 30,
+                ],
+                'extraction' => [
+                    'title' => 'h1',
+                    'price' => ['label' => ['Price'], 'strict' => true],
+                    'bedrooms' => ['label' => ['Bedrooms']],
+                    'bathrooms' => ['label' => ['Bathrooms']],
+                    'area_covered' => ['label' => ['Covered area', 'Covered'], 'strict' => true],
+                    'area_plot' => ['label' => ['Plot'], 'strict' => true],
+                    'floor' => ['label' => ['Floor'], 'strict' => true],
+                    'city' => ['label' => ['Location']],
+                    'sale_status' => $status(['Status']),
+                ],
+            ],
+
+            // ───── Project-level sites (no per-unit pages) ─────
+            '745-olias-homes' => [
+                'default_city' => 'paphos-en',
+                'website' => 'https://www.oliashomes.com',
+                'entity' => 'project',
+                'notes' => 'Next.js site. /en/properties/{slug} = project. Facts are label/value pairs (Location, Units, Bedrooms "3–4", Type). Prices and per-unit data are not published. Photos come through /_next/image and are unwrapped to the originals (/properties/{project}/gallery/NN.jpg).',
+                'discovery' => [
+                    'type' => 'sitemap', 'url' => 'https://www.oliashomes.com/sitemap.xml',
+                    'include' => '#/en/properties/[^/?\#]+/?$#', 'exclude' => '#/en/properties/(villas|apartments|commercial|all)/?$#',
+                ],
+                'extraction' => [
+                    'title' => 'h1',
+                    'city' => ['label' => ['Location'], 'strict' => true],
+                    'address' => ['label' => ['Location'], 'strict' => true],
+                    'units_total' => ['label' => ['Units'], 'strict' => true],
+                    'bedrooms' => ['label' => ['Bedrooms'], 'strict' => true],
+                    'bedrooms_max' => ['label' => ['Bedrooms'], 'regex' => '\d+\s*[–—-]\s*(\d+)', 'strict' => true],
+                    'type' => ['label' => ['Type'], 'strict' => true],
+                    // project photos only (cover + gallery), not team photos/logos
+                    'images' => ['selector' => 'meta[property="og:image"], img[src*="%2Fproperties%2F"], img[src^="/properties/"]', 'attr' => 'content|src', 'multiple' => true],
+                    // text between the "The project" label and the "Gallery" label; falls back to the meta description
+                    'description' => [
+                        'selector' => "xpath://*[normalize-space(text())='The project']/following::p[following::*[normalize-space(text())='Gallery']]",
+                        'type' => 'html', 'join' => true,
+                    ],
+                    'sale_status' => ['strict' => true],
+                    'price' => ['strict' => true],
+                ],
+            ],
+
+            '760-domenica-group' => [
+                'default_city' => 'paphos-en',
+                'website' => 'https://www.domenicagroup.com',
+                'entity' => 'project',
+                'notes' => 'English portfolio pages only (other languages are /il/, /ru/… prefixes).',
+                'discovery' => ['type' => 'sitemap', 'url' => 'https://www.domenicagroup.com/sitemap.xml', 'include' => '#domenicagroup\.com/portfolio/[^/]+/?$#'],
+                'extraction' => [
+                    'title' => 'h1',
+                    'price' => ['label' => ['Price range', 'Price'], 'strict' => true],
+                    'city' => ['label' => ['Location']],
+                    'type' => ['label' => ['Type']],
+                    'sale_status' => $status(['Status']),
+                    'construction_status' => ['label' => ['Construction Stage']],
+                ],
+            ],
+
+            '963-korantina-homes' => [
+                'website' => 'https://korantinahomes.com',
+                'entity' => 'project',
+                'notes' => 'Project pages carry description and photos only (no structured specs).',
+                'discovery' => ['type' => 'sitemap', 'url' => 'https://korantinahomes.com/sitemap.xml', 'include' => '#/projects/[^/]+/?$#'],
+                'extraction' => ['title' => 'h1'],
+                'default_city' => 'paphos-en',
+            ],
+
+            '332-medousa' => [
+                'default_city' => 'paphos-en',
+                'website' => 'https://medousadevelopers.com',
+                'entity' => 'project',
+                'discovery' => ['type' => 'sitemap', 'url' => 'https://medousadevelopers.com/sitemap.xml', 'include' => '#/en/project/[^/]+/?$#'],
+                'extraction' => [
+                    'title' => 'h1',
+                    'price' => ['label' => ['Prices from', 'Price'], 'strict' => true],
+                    'city' => ['label' => ['Location']],
+                    'type' => ['label' => ['Type']],
+                    'sale_status' => $status(['Status']),
+                    'completion_date' => ['label' => ['Expected Delivery', 'Delivery']],
+                ],
+            ],
+
+            '608-island-blue' => [
+                'default_city' => 'paphos-en',
+                'website' => 'https://www.islandbluecyprus.com',
+                'entity' => 'project',
+                'notes' => 'No sitemap — crawls "current projects" listing (2 pages).',
+                'discovery' => [
+                    'type' => 'listing', 'start_urls' => ['https://www.islandbluecyprus.com/projects/search:category-current-projects'],
+                    'link_selector' => 'a', 'include' => '#islandbluecyprus\.com/projects/(?!search)[^/?:]+/?$#',
+                    'next_selector' => 'a[href*="?page="]', 'max_pages' => 10,
+                ],
+                'extraction' => [
+                    'title' => 'h1',
+                    // <title>Harbour - Paphos - Kato Paphos - Island Blue Cyprus</title>
+                    'city' => ['selector' => 'title', 'regex' => '^.+?\s-\s(.+?)\s-\sIsland Blue'],
+                    'address' => ['selector' => 'title', 'regex' => '^.+?\s-\s(.+?)\s-\sIsland Blue'],
+                    // "Project Units" table: Type | Floor | Bedrooms | Bathrooms | Pool | Parking | Availability
+                    'units' => ['table' => 'auto'],
+                ],
+            ],
+
+            '992-kuutio-homes' => [
+                'default_city' => 'paphos-en',
+                'website' => 'https://kuutiohomes.com',
+                'entity' => 'project',
+                'notes' => 'WordPress/Elementor. Page sections are H2 headings: Description, Gallery, Amenities, Plans, Location, Enquiry — rules read the content between them. Overview facts are "Status / Area / Location / Type / Total Villas".',
+                'discovery' => [
+                    'type' => 'listing', 'start_urls' => ['https://kuutiohomes.com/projects/', 'https://kuutiohomes.com/'],
+                    'link_selector' => 'a', 'include' => '#/portfolio/[^/]+/?$#', 'max_pages' => 5,
+                ],
+                'extraction' => [
+                    'title' => 'h1',
+                    'construction_status' => ['label' => ['Status'], 'strict' => true],
+                    'area_plot' => ['label' => ['Area'], 'strict' => true],
+                    'city' => ['label' => ['Location']],
+                    'address' => ['label' => ['Address', 'Location']],
+                    'units_total' => ['label' => ['Total Villas', 'Total Apartments', 'Total Houses', 'Total Units', 'Total Residences'], 'strict' => true],
+                    // "Total Villas" → Villas → property type
+                    'type' => ['selector' => "xpath://*[starts-with(normalize-space(text()), 'Total ')]", 'regex' => 'Total\s+(\w+)'],
+                    'bedrooms' => ['selector' => 'xpath://body', 'regex' => '(\d+|one|two|three|four|five|six)[\s-]+bedroom', 'strict' => true],
+                    'description' => [
+                        'selector' => "xpath://h2[contains(normalize-space(.), 'Description')]/following::p[following::h2[contains(normalize-space(.), 'Gallery')]]",
+                        'type' => 'html', 'join' => true,
+                    ],
+                    'features' => [
+                        'selector' => "xpath://h2[contains(normalize-space(.), 'Amenities')]/following::*[not(*)][normalize-space(.) != ''][string-length(normalize-space(.)) < 60][following::h2[contains(normalize-space(.), 'Plans')]]",
+                        'type' => 'text', 'multiple' => true, 'strict' => true,
+                    ],
+                    'nearby' => [
+                        'selector' => "xpath://h2[contains(normalize-space(.), 'Location')]/following::*[not(*)][normalize-space(.) != ''][string-length(normalize-space(.)) < 60][following::h2[contains(normalize-space(.), 'Enquiry')]]",
+                        'type' => 'text', 'multiple' => true, 'strict' => true,
+                    ],
+                ],
+            ],
+
+            '696-lemon-maria-developers' => [
+                'default_city' => 'paphos-en',
+                'website' => 'https://lemonmaria.com',
+                'entity' => 'project',
+                'notes' => 'WordPress real-estate theme; each /property/{slug}/ is a building with a units table.',
+                'discovery' => [
+                    'type' => 'listing', 'start_urls' => ['https://lemonmaria.com/', 'https://lemonmaria.com/property/'],
+                    'link_selector' => 'a', 'include' => '#lemonmaria\.com/property/[^/]+/?$#',
+                    'next_selector' => '.pagination a, .page-numbers a', 'max_pages' => 10,
+                ],
+                'extraction' => [
+                    'title' => 'h1',
+                    'price' => ['label' => ['Price'], 'strict' => true],
+                    'bedrooms' => ['label' => ['Bedrooms']],
+                    'city' => ['label' => ['Location']],
+                    'type' => ['label' => ['Property Type']],
+                    'sale_status' => $status(['Status']),
+                    'completion_date' => ['label' => ['Year Built']],
+                    'units' => ['table' => 'auto'],
+                ],
+            ],
+
+            '901-prospecta-development' => [
+                'default_city' => 'paphos-en',
+                'website' => 'https://prospectadevelopment.com',
+                'entity' => 'project',
+                'discovery' => [
+                    'type' => 'sitemap', 'url' => 'https://prospectadevelopment.com/development-sitemap1.xml',
+                    'include' => '#prospectadevelopment\.com/development/[^/]+/?$#',
+                ],
+                'extraction' => [
+                    'title' => 'h1',
+                    'bedrooms' => ['label' => ['Bedroom/s', 'Bedrooms']],
+                    'city' => ['label' => ['Location']],
+                    'type' => ['label' => ['Type']],
+                    'sale_status' => $status(['Availability']),
+                    'units' => ['table' => 'auto'],
+                ],
+            ],
+
+            '880-amandi-homes' => [
+                'default_city' => 'paphos-en',
+                'website' => 'https://www.amandihomes.com',
+                'entity' => 'project',
+                'notes' => 'Wix site with a handful of project pages; specs are in PDFs, so mostly title/description/photos.',
+                'discovery' => [
+                    'type' => 'sitemap', 'url' => 'https://www.amandihomes.com/sitemap.xml',
+                    'include' => '#amandihomes\.com/[a-z0-9-]+/?$#', 'exclude' => '#/(privacy|copy-of|blank|contact|about)#',
+                ],
+                'extraction' => ['title' => 'h1'],
+            ],
+        ];
+    }
+}
