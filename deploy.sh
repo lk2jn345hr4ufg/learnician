@@ -5,19 +5,24 @@ set -e
 cd "$(dirname "$0")"
 
 PHP="${PHP:-php}"
-if ! "$PHP" -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);'; then
-  for c in /usr/local/bin/ea-php84 /usr/local/bin/ea-php83 /opt/cpanel/ea-php84/root/usr/bin/php /opt/cpanel/ea-php83/root/usr/bin/php; do
-    [ -x "$c" ] && PHP="$c" && break
+if ! "$PHP" -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' 2>/dev/null; then
+  # non-interactive shells on cPanel/CloudLinux often get an old default `php`
+  for c in /usr/local/php84/bin/php /usr/local/php83/bin/php /opt/alt/php84/usr/bin/php /opt/alt/php83/usr/bin/php \
+           /usr/local/bin/ea-php84 /usr/local/bin/ea-php83 \
+           /opt/cpanel/ea-php84/root/usr/bin/php /opt/cpanel/ea-php83/root/usr/bin/php \
+           /usr/local/bin/php84 /usr/local/bin/php83 /usr/bin/php84 /usr/bin/php83; do
+    [ -x "$c" ] && "$c" -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' 2>/dev/null && PHP="$c" && break
   done
+fi
+if ! "$PHP" -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' 2>/dev/null; then
+  echo "!! PHP 8.3+ не знайдено. Запустіть так: PHP=/шлях/до/php84 bash deploy.sh"; exit 1
 fi
 echo "PHP: $PHP ($("$PHP" -r 'echo PHP_VERSION;'))"
 
-# Composer: system, cPanel's, or a local composer.phar (downloaded once)
-if command -v composer >/dev/null 2>&1; then COMPOSER="$(command -v composer)"
-elif [ -x /opt/cpanel/composer/bin/composer ]; then COMPOSER=/opt/cpanel/composer/bin/composer
-else
-  [ -f "$HOME/composer.phar" ] || curl -sS https://getcomposer.org/installer | "$PHP" -- --install-dir="$HOME"
-  COMPOSER="$HOME/composer.phar"
+# Own composer.phar (system `composer` may be bound to an old PHP)
+COMPOSER="$HOME/composer.phar"
+if [ ! -f "$COMPOSER" ]; then
+  curl -sS https://getcomposer.org/installer | "$PHP" -- --install-dir="$HOME" --filename=composer.phar
 fi
 
 if [ ! -f .env ]; then
@@ -25,14 +30,19 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
+"$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+# First deploy: generate APP_KEY if it's empty
+if ! grep -qE '^APP_KEY=.+' .env; then
+  "$PHP" artisan key:generate --force
+fi
+
 "$PHP" artisan down --retry=15 || true
 trap '"$PHP" artisan up' EXIT
-
-"$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress
+"$PHP" artisan optimize:clear   # drop cached config so fresh .env values are used
 "$PHP" artisan migrate --force
 [ -L public/storage ] || "$PHP" artisan storage:link
 mkdir -p public/uploads
-"$PHP" artisan optimize:clear
 "$PHP" artisan config:cache
 "$PHP" artisan route:cache
 "$PHP" artisan view:cache

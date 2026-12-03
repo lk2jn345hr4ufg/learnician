@@ -129,4 +129,18 @@ class SiteTest extends TestCase
             $this->assertStringNotContainsString("/property/{$foreign->routeSlug()}\"", $block);
         }
     }
+
+    public function test_cards_link_city_and_developer(): void
+    {
+        $project = \App\Models\Project::visible()->whereNotNull('city_id')->whereNotNull('developer_id')->first();
+        $this->assertNotNull($project);
+        $this->get('/cyprus/en/projects')->assertOk()
+            ->assertSee('href="'.route('city', $project->city->slugFor()).'"', false)
+            ->assertSee('href="'.route('developer', $project->developer->slug).'"', false)
+            ->assertSee('href="'.route('project', $project->routeSlug()).'"', false);
+
+        $p = Property::visible()->whereNotNull('city_id')->whereNotNull('developer_id')->first();
+        $this->get('/cyprus/en/properties')->assertOk()
+            ->assertSee('href="'.route('developer', $p->developer->slug).'"', false);
+    }
 }
