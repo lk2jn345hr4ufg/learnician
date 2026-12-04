@@ -13,7 +13,7 @@ class City extends Model
     use HasLocalizedSlug, HasTranslations;
 
     protected $guarded = [];
-    protected array $translatable = ['name', 'slug', 'seo_text'];
+    protected array $translatable = ['name', 'slug', 'seo_text', 'name_in'];
     protected $casts = ['aliases' => 'array', 'is_active' => 'boolean'];
 
     public function country(): BelongsTo { return $this->belongsTo(Country::class); }

@@ -11,7 +11,7 @@ class Country extends Model
     use HasTranslations;
 
     protected $guarded = [];
-    protected array $translatable = ['name'];
+    protected array $translatable = ['name', 'name_in'];
     protected $casts = ['locales' => 'array', 'is_active' => 'boolean'];
 
     public function cities(): HasMany { return $this->hasMany(City::class)->orderBy('sort'); }

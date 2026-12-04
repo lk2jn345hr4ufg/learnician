@@ -21,9 +21,9 @@
     $mapUrl = $p->map_url ?: ($p->lat && $p->lng ? "https://www.google.com/maps/dir/?api=1&destination={$p->lat},{$p->lng}" : null);
 @endphp
 @section('title', $title)
-@section('description', \Illuminate\Support\Str::limit(strip_tags((string) $p->tr('description')), 160))
 @section('canonical', route('property', $p->routeSlug()))
 @section('og_image', $images[0] ?? '')
+@section('og_type', 'product')
 @section('robots')
     @if ($p->isOffMarket())<meta name="robots" content="noindex,follow">@endif
 @endsection

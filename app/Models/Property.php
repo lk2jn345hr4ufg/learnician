@@ -13,7 +13,7 @@ class Property extends Model
     use HasTranslations, Listable;
 
     protected $guarded = [];
-    protected array $translatable = ['title', 'description'];
+    protected array $translatable = ['title', 'description', 'meta_title', 'meta_description'];
     protected $casts = [
         'images' => 'array', 'features' => 'array', 'nearby' => 'array',
         'is_featured' => 'boolean', 'completion_date' => 'date',

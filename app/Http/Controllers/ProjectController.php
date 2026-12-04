@@ -22,6 +22,7 @@ class ProjectController extends Controller
             'projects' => $projects,
             'cityOptions' => City::where('country_id', $market->id)->where('is_active', true)->orderBy('sort')->get(),
             'types' => PropertyType::orderBy('sort')->get(),
+            'meta' => \App\Support\Meta::forProjects($market, $projects->total(), $projects->currentPage()),
         ]);
     }
 
@@ -42,6 +43,6 @@ class ProjectController extends Controller
         $units = $model->properties()->published()->with('type')
             ->orderByRaw("sale_status = 'off_market'")->orderBy('price')->get();
 
-        return view('projects.show', ['project' => $model, 'units' => $units]);
+        return view('projects.show', ['project' => $model, 'units' => $units, 'meta' => \App\Support\Meta::forProject($model, $market)]);
     }
 }

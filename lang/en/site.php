@@ -34,4 +34,9 @@ return [
     'home' => 'Home', 'properties_in' => ':type in :city', 'by_type_city' => 'Browse by type and city', 'type_in_cities' => ':type by city', 'types_in_city' => 'Property types in :city',
     'properties_all' => 'Properties for sale', 'website' => 'Website', 'phone' => 'Phone',
     'footer_text' => 'Learnician — new-build real estate marketplace.', 'rights' => 'All rights reserved.',
+    'meta' => [
+        'in' => 'in :name', 'page' => 'page :n',
+        'bedrooms' => ':count bedroom|:count bedrooms', 'properties' => ':count property|:count properties',
+        'units' => ':count unit|:count units', 'projects' => ':count project|:count projects',
+    ],
 ];

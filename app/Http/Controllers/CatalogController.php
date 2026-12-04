@@ -7,6 +7,7 @@ use App\Models\Country;
 use App\Models\Developer;
 use App\Models\Property;
 use App\Models\PropertyType;
+use App\Support\Meta;
 use App\Support\PropertySearch;
 use App\Support\PurchaseCosts;
 use Illuminate\Http\Request;
@@ -51,12 +52,14 @@ class CatalogController extends Controller
         $typeModel && $filters['type'] = $typeModel->id;
         $cityModel && $filters['city'] = $cityModel->id;
 
-        $properties = PropertySearch::query($market, $filters)->paginate(PropertySearch::PER_PAGE)->withQueryString();
+        $query = PropertySearch::query($market, $filters);
+        $properties = (clone $query)->paginate(PropertySearch::PER_PAGE)->withQueryString();
 
         return view('catalog.index', [
             'properties' => $properties, 'filters' => $filters,
             'currentType' => $typeModel, 'currentCity' => $cityModel,
             'combos' => $this->typeCityLinks($market, $typeModel, $cityModel),
+            'meta' => Meta::forListing($market, $typeModel, $cityModel, $query, $properties->total(), $properties->currentPage()),
         ] + $this->filterOptions($market));
     }
 
@@ -65,11 +68,13 @@ class CatalogController extends Controller
         $market = $request->attributes->get('market');
         $cityModel = City::where('country_id', $market->id)->whereSlug($city, app()->getLocale())->firstOrFail();
         $filters = PropertySearch::filters($request) + ['city' => $cityModel->id];
-        $properties = PropertySearch::query($market, $filters)->paginate(PropertySearch::PER_PAGE)->withQueryString();
+        $query = PropertySearch::query($market, $filters);
+        $properties = (clone $query)->paginate(PropertySearch::PER_PAGE)->withQueryString();
 
         return view('catalog.index', [
             'properties' => $properties, 'filters' => $filters, 'currentType' => null, 'currentCity' => $cityModel,
             'combos' => $this->typeCityLinks($market, null, $cityModel),
+            'meta' => Meta::forListing($market, null, $cityModel, $query, $properties->total(), $properties->currentPage()),
         ] + $this->filterOptions($market));
     }
 
@@ -108,7 +113,7 @@ class CatalogController extends Controller
 
         $costs = $market->code === 'cyprus' ? PurchaseCosts::forCyprus($model) : [];
 
-        return view('catalog.show', ['property' => $model, 'similar' => $similar, 'fromDeveloper' => $fromDeveloper, 'costs' => $costs]);
+        return view('catalog.show', ['property' => $model, 'similar' => $similar, 'fromDeveloper' => $fromDeveloper, 'costs' => $costs, 'meta' => Meta::forProperty($model, $market)]);
     }
 
     /**

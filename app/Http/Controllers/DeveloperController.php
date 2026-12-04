@@ -35,10 +35,13 @@ class DeveloperController extends Controller
             return redirect()->route('developer', $dev->slug, 301);
         }
 
-        $properties = PropertySearch::query($market, PropertySearch::filters($request) + ['developer' => $dev->id])
-            ->paginate(PropertySearch::PER_PAGE)->withQueryString();
+        $query = PropertySearch::query($market, PropertySearch::filters($request) + ['developer' => $dev->id]);
+        $properties = (clone $query)->paginate(PropertySearch::PER_PAGE)->withQueryString();
         $projects = $dev->projects()->visible()->where('country_id', $market->id)->with('city')->latest('published_at')->get();
 
-        return view('developers.show', ['developer' => $dev, 'properties' => $properties, 'projects' => $projects]);
+        return view('developers.show', [
+            'developer' => $dev, 'properties' => $properties, 'projects' => $projects,
+            'meta' => \App\Support\Meta::forDeveloper($dev, $market, $query, $properties->total(), $projects->count(), $properties->currentPage()),
+        ]);
     }
 }

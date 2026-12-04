@@ -79,6 +79,8 @@ class ProjectController extends CrudController
             ['name' => 'description', 'type' => 'tr_textarea'],
             ['name' => 'source_url', 'label' => 'Developer page URL', 'rules' => 'nullable|url|max:1024'],
             ['name' => 'is_featured', 'type' => 'checkbox', 'label' => 'Featured'],
+            ['name' => 'meta_title', 'type' => 'tr', 'label' => 'SEO: meta title (optional)', 'help' => 'Empty = generated from the template in SEO → Meta tags. Placeholders like {price_from} work here too.'],
+            ['name' => 'meta_description', 'type' => 'tr_textarea', 'label' => 'SEO: meta description (optional)'],
         ];
     }
 

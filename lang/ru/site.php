@@ -34,4 +34,9 @@ return [
     'home' => 'Главная', 'properties_in' => ':type — :city', 'by_type_city' => 'Поиск по типу и городу', 'type_in_cities' => ':type по городам', 'types_in_city' => 'Типы недвижимости: :city',
     'properties_all' => 'Недвижимость на продажу', 'website' => 'Сайт', 'phone' => 'Телефон',
     'footer_text' => 'Learnician — маркетплейс недвижимости в новостройках.', 'rights' => 'Все права защищены.',
+    'meta' => [
+        'in' => 'в :name', 'page' => 'страница :n',
+        'bedrooms' => ':count спальня|:count спальни|:count спален', 'properties' => ':count объект|:count объекта|:count объектов',
+        'units' => ':count объект|:count объекта|:count объектов', 'projects' => ':count проект|:count проекта|:count проектов',
+    ],
 ];

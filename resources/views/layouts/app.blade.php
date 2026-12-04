@@ -15,8 +15,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ trim($__env->yieldContent('title')) ? trim($__env->yieldContent('title')) . ' — Learnician' : 'Learnician — ' . __('site.tagline', ['country' => $market->tr('name')]) }}</title>
-    <meta name="description" content="@yield('description', __('site.hero_text'))">
+@php
+    // $meta comes from App\Support\Meta (generated); other pages use the title/description sections.
+    $sectionTitle = html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES | ENT_HTML5);
+    $pageTitle = isset($meta) ? $meta['title'] : ($sectionTitle !== '' ? $sectionTitle . ' — Learnician' : 'Learnician — ' . __('site.tagline', ['country' => $market->tr('name')]));
+    $pageDescription = isset($meta) ? $meta['description'] : (html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES | ENT_HTML5) ?: __('site.hero_text'));
+    $canonicalUrl = html_entity_decode(trim($__env->yieldContent('canonical')), ENT_QUOTES | ENT_HTML5);
+@endphp
+    <title>{{ $pageTitle }}</title>
+    <meta name="description" content="{{ $pageDescription }}">
     @hasSection('canonical')<link rel="canonical" href="@yield('canonical')">@endif
     @yield('robots')
     @if (request()->route()?->getName() && ! request()->routeIs('page'))
@@ -25,8 +32,17 @@
         @endforeach
     @endif
     <meta property="og:site_name" content="Learnician">
-    <meta property="og:title" content="@yield('title', 'Learnician')">
-    @if (trim($__env->yieldContent('og_image')))<meta property="og:image" content="@yield('og_image')">@endif
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDescription }}">
+    <meta property="og:url" content="{{ $canonicalUrl ?: url()->current() }}">
+    <meta property="og:locale" content="{{ ['en' => 'en_US', 'uk' => 'uk_UA', 'ru' => 'ru_RU'][$loc] ?? $loc }}">
+    @if (trim($__env->yieldContent('og_image')))
+        <meta property="og:image" content="@yield('og_image')">
+        <meta name="twitter:card" content="summary_large_image">
+    @else
+        <meta name="twitter:card" content="summary">
+    @endif
     <link rel="icon" href="/favicon.ico">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @if ($gtm = config('services.gtm'))

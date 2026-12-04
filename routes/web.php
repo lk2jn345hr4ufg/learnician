@@ -82,6 +82,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('redirects/404/{log}/ignore', [Admin\RedirectController::class, 'ignore'])->name('redirects.ignore');
     Route::post('redirects/404/clear', [Admin\RedirectController::class, 'clear404'])->name('redirects.clear404');
     Route::resource('redirects', Admin\RedirectController::class)->except(['show']);
+    Route::get('seo/meta', [Admin\MetaTemplateController::class, 'index'])->name('meta.index');
+    Route::post('seo/meta/{type}', [Admin\MetaTemplateController::class, 'update'])->name('meta.update');
     Route::get('leads', [Admin\LeadController::class, 'index'])->name('leads');
     Route::post('leads/{lead}/toggle', [Admin\LeadController::class, 'toggle'])->name('leads.toggle');
 });

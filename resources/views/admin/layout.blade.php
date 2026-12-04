@@ -20,6 +20,7 @@
             ['admin.leads', 'Requests', $newLeads],
         ],
         'SEO' => [
+            ['admin.meta.index', 'Meta tags', null],
             ['admin.redirects.index', 'Redirects', $new404],
         ],
     ];

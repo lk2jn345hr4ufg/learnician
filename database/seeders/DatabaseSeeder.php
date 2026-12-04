@@ -57,6 +57,24 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
+        // Locative forms for meta titles ("in Paphos" / "у Пафосі" / "в Пафосе"). Only filled when empty, so admin edits stay.
+        $in = [
+            'Cyprus' => ['in Cyprus', 'на Кіпрі', 'на Кипре'], 'Kazakhstan' => ['in Kazakhstan', 'в Казахстані', 'в Казахстане'],
+            'Paphos' => ['in Paphos', 'у Пафосі', 'в Пафосе'], 'Limassol' => ['in Limassol', 'у Лімасолі', 'в Лимассоле'],
+            'Peyia' => ['in Peyia', 'у Пейї', 'в Пейе'], 'Chloraka' => ['in Chloraka', 'у Хлораці', 'в Хлораке'],
+            'Yeroskipou' => ['in Yeroskipou', 'в Єроскіпу', 'в Героскипу'], 'Tala' => ['in Tala', 'у Талі', 'в Тале'],
+            'Konia' => ['in Konia', 'у Конії', 'в Конии'], 'Polis' => ['in Polis', 'у Полісі', 'в Полисе'],
+            'Larnaca' => ['in Larnaca', 'у Ларнаці', 'в Ларнаке'], 'Nicosia' => ['in Nicosia', 'у Нікосії', 'в Никосии'],
+            'Ayia Napa' => ['in Ayia Napa', 'в Айя-Напі', 'в Айя-Напе'], 'Almaty' => ['in Almaty', 'в Алмати', 'в Алматы'],
+            'Astana' => ['in Astana', 'в Астані', 'в Астане'], 'Shymkent' => ['in Shymkent', 'у Шимкенті', 'в Шымкенте'],
+        ];
+        foreach ([...Country::all(), ...City::all()] as $m) {
+            if (empty($m->name_in) && isset($in[$m->tr('name', 'en')])) {
+                [$en, $uk, $ru] = $in[$m->tr('name', 'en')];
+                $m->update(['name_in' => compact('en', 'uk', 'ru')]);
+            }
+        }
+
         // [en slug, uk slug, ru slug, en, uk, ru, aliases] — slugs are the ones the old site used.
         $types = [
             ['apartments', 'kvartyry', 'kvartiry', 'Apartments', 'Квартири', 'Квартиры', ['apartment', 'flat', 'penthouse', 'studio', 'апартамент', 'квартир']],

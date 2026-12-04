@@ -14,7 +14,7 @@ class Project extends Model
     use HasTranslations, Listable;
 
     protected $guarded = [];
-    protected array $translatable = ['name', 'description'];
+    protected array $translatable = ['name', 'description', 'meta_title', 'meta_description'];
     protected $casts = [
         'images' => 'array', 'amenities' => 'array', 'nearby' => 'array',
         'is_featured' => 'boolean', 'completion_date' => 'date',
