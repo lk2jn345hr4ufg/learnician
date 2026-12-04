@@ -46,9 +46,10 @@ Route::prefix('{country}/{locale}')
 
         Route::get('blog', [ContentController::class, 'blog'])->name('blog');
         Route::get('blog/{slug}', [ContentController::class, 'post'])->name('post');
-        // Old site: EN used /offline-business, RU/KZ used /business — both kept.
-        Route::get('offline-business/{category?}', [ContentController::class, 'businesses'])->name('businesses');
-        Route::get('business/{category?}', [ContentController::class, 'businesses'])->name('businesses.alt');
+        // Old business directory (EN /offline-business, RU/UK/KZ /business) is closed:
+        // the hub, every category and every deeper page → 301 to this market's home page.
+        Route::get('{section}/{rest?}', [ContentController::class, 'businessesGone'])
+            ->where(['section' => 'business|offline-business', 'rest' => '.*'])->name('businesses');
         Route::get('articles/{slug}', [ContentController::class, 'marketPage'])->name('market.page');
 
         Route::post('lead', [LeadController::class, 'store'])->middleware('throttle:5,1')->name('lead');

@@ -104,7 +104,6 @@
         <div class="container-x flex flex-wrap items-center justify-between gap-2 py-5 text-xs text-sea-200">
             <span>© {{ date('Y') }} Learnician. {{ __('site.rights') }}</span>
             <span class="flex gap-4">
-                <a href="{{ route('businesses') }}" class="hover:text-white">{{ __('site.nav.business') }}</a>
                 <a href="{{ route('page', [$loc, 'about-us']) }}" class="hover:text-white">{{ __('site.nav.about') }}</a>
                 <a href="{{ route('page', [$loc, 'contact-us']) }}" class="hover:text-white">{{ __('site.nav.contact') }}</a>
             </span>

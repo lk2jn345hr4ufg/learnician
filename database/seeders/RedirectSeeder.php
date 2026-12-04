@@ -19,15 +19,18 @@ class RedirectSeeder extends Seeder
         ['/kz/ru/properties/apartamenty', '/kz/ru/properties/kvartiry', 'exact', 'KZ duplicate type: apartamenty = kvartiry'],
         ['/kz/ru/properties/apartamenty/*', '/kz/ru/properties/kvartiry/$1', 'prefix', 'KZ duplicate type with city'],
         ['/kz/ru/developers/kazakhstan', '/kz/ru/developers', 'exact', 'Developers hub: "kazakhstan" was a pseudo-city'],
-        // Business directory duplicates merged into one category
-        ['/cyprus/en/offline-business/tattooo-artists', '/cyprus/en/offline-business/tattoo-shops', 'exact', 'Typo duplicate merged'],
-        ['/cyprus/en/offline-business/yoga-studios', '/cyprus/en/offline-business/yoga-classes', 'exact', 'Duplicate merged'],
-        ['/cyprus/ru/business/barbershopy', '/cyprus/ru/business/barbershop', 'exact', 'Duplicate merged'],
-        ['/kz/ru/business/himchistki', '/kz/ru/business/himchistka', 'exact', 'Duplicate merged'],
+    ];
+
+    /** Rules from earlier versions that must go (business directory is now closed → handled by the route). */
+    public const REMOVED = [
+        '/cyprus/en/offline-business/tattooo-artists', '/cyprus/en/offline-business/yoga-studios',
+        '/cyprus/ru/business/barbershopy', '/kz/ru/business/himchistki',
     ];
 
     public function run(): void
     {
+        Redirect::whereIn('from_path', self::REMOVED)->where('note', 'like', 'Old site URL map:%')->get()->each->delete();
+
         foreach (self::RULES as [$from, $to, $type, $note]) {
             $existing = Redirect::where('match_type', $type)->get()
                 ->first(fn (Redirect $r) => strcasecmp(rtrim($r->from_path, '/'), rtrim($type === 'exact' ? Redirect::normalize($from) : $from, '/')) === 0);

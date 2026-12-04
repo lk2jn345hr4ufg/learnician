@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Business;
 use App\Models\Country;
 use App\Models\Page;
 use App\Models\Post;
@@ -28,24 +27,10 @@ class ContentController extends Controller
         return view('content.post', compact('post'));
     }
 
-    public function businesses(Request $request, ?string $category = null)
+    /** The business directory was removed: any /business… or /offline-business… URL → market home (301). */
+    public function businessesGone()
     {
-        $market = $request->attributes->get('market');
-        $q = Business::where('country_id', $market->id)->where('is_published', true);
-        $categoryName = null;
-        if ($category !== null) {
-            $categoryName = (clone $q)->where('category_slug', $category)->value('category');
-            if ($categoryName === null) {
-                // Category with no businesses (yet) → the directory hub, so old links never 404.
-                return redirect()->to(url($request->segment(1) . '/' . $request->segment(2) . '/' . $request->segment(3)), 301);
-            }
-            $q->where('category_slug', $category);
-        }
-        $businesses = $q->with('city')->orderBy('name')->paginate(30)->withQueryString();
-        $categories = Business::where('country_id', $market->id)->where('is_published', true)->whereNotNull('category_slug')
-            ->selectRaw('category_slug, MIN(category) as category, COUNT(*) as n')->groupBy('category_slug')->orderBy('category')->get();
-
-        return view('content.businesses', compact('businesses', 'categories', 'categoryName'));
+        return redirect()->route('home', [], 301);
     }
 
     /** /{locale}/articles/{slug} — outside a market, so pick the first market that speaks this locale. */

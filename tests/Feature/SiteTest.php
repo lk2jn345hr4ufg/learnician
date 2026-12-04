@@ -31,7 +31,7 @@ class SiteTest extends TestCase
             '/cyprus/en/properties/apartments/limassol', '/cyprus/ru/properties/new-build-villas/peyia-ru',
             '/cyprus/uk/city/pafos-ukr', '/cyprus/en/city/paphos-en', '/cyprus/en/developers/paphos',
             '/cyprus/en/properties/developers/477-property-gallery', '/cyprus/en/properties/developers/inex',
-            "/cyprus/en/property/{$p->id}-{$p->slug}", '/cyprus/en/blog', '/cyprus/en/offline-business',
+            "/cyprus/en/property/{$p->id}-{$p->slug}", '/cyprus/en/blog',
             '/en/articles/about-us', '/ru/articles/contact-us', '/kz/ru', '/kz/ru/city/almaty', '/sitemap.xml',
             '/cyprus/en/projects',
         ] as $url) {
