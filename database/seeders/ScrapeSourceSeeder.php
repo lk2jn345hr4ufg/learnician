@@ -219,6 +219,55 @@ class ScrapeSourceSeeder extends Seeder
                 ],
             ],
 
+            // Agency, not a developer: resells projects of many developers (the developer is not named on its pages).
+            'antaria-homes' => [
+                'website' => 'https://antariahomes.com',
+                'entity' => 'project',
+                'notes' => 'Agency site (Laravel). The sitemap lists ~700 projects in Russian (/project/{slug}/) and English (/en/project/{slug}/); the English ones are scraped. Hero specs are key/value rows (City, District, Available lots "8 of 19"), feature cards (Key handover, Status, Property type), lots are cards (.item-lots) with label/value features; "Reserved"/"Sold" replace the price. Projects already in the catalog under their real developer are auto-rejected (defaults.skip_known_projects).',
+                'defaults' => ['skip_known_projects' => true],
+                'discovery' => [
+                    'type' => 'sitemap', 'url' => 'https://antariahomes.com/sitemap.xml',
+                    // the sitemap lists every project twice: /project/{slug}/ (Russian) and /en/project/{slug}/ — we take English
+                    'include' => '#^https?://(www\.)?antariahomes\.com/en/project/[^/]+/?$#',
+                    'limit' => 1000,                                     // ~700 projects
+                ],
+                'extraction' => [
+                    'title' => 'h1',
+                    // District ("Pegeia", "Germasogeia") first, then City for the address/fallback
+                    'city' => ['selector' => "xpath://div[contains(@class,'section-hero-card__specification-key')][normalize-space()='District']/following-sibling::div[1]", 'strict' => true],
+                    'address' => [
+                        'selector' => "xpath://div[contains(@class,'section-hero-card__specification-key')][normalize-space()='City' or normalize-space()='District']/following-sibling::div[1]",
+                        'multiple' => true, 'join' => ', ', 'strict' => true,
+                    ],
+                    'price' => ['selector' => '.section-hero-card__price-current', 'type' => 'price', 'strict' => true],
+                    'units_total' => [
+                        'selector' => "xpath://div[contains(@class,'section-hero-card__specification-key')][normalize-space()='Available lots']/following-sibling::div[1]",
+                        'regex' => '(?:of|из)\s*(\d+)', 'type' => 'int', 'strict' => true,
+                    ],
+                    'completion_date' => ['selector' => "xpath://div[contains(@class,'part-card-specifications__feature-label')][normalize-space()='Key handover']/following-sibling::*[1]", 'type' => 'date', 'strict' => true],
+                    'construction_status' => ['selector' => "xpath://div[contains(@class,'part-card-specifications__feature-label')][normalize-space()='Status']/following-sibling::*[1]", 'strict' => true],
+                    // two "Property type" cards: "Residential properties" and "Villas"
+                    'type' => [
+                        'selector' => "xpath://div[contains(@class,'part-card-specifications__feature-label')][normalize-space()='Property type']/following-sibling::*[1]",
+                        'multiple' => true, 'join' => ', ', 'strict' => true,
+                    ],
+                    'features' => ['selector' => '.section-hero-card__features-item', 'multiple' => true, 'strict' => true],
+                    'nearby' => ['selector' => '.section-hero-card__distance-item', 'multiple' => true, 'strict' => true],
+                    'description' => ['selector' => '.part-card-specifications__text', 'type' => 'html', 'strict' => true],
+                    'images' => ['selector' => '.section-hero-card__slide img', 'attr' => 'src|data-src', 'multiple' => true, 'strict' => true],
+                    'units' => [
+                        'cards' => '.item-lots', 'name' => '.item-lots__caption',
+                        'feature' => '.item-lots__feature', 'label' => '.item-lots__feature-label', 'value' => '.item-lots__feature-text',
+                        'price' => '.item-lots__price', 'status' => '.item-lots__label',
+                    ],
+                    // "0 of 19" available lots → sold out (skipped as new, marked sold if it was published)
+                    'sale_status' => [
+                        'selector' => "xpath://div[contains(@class,'section-hero-card__specification-key')][normalize-space()='Available lots']/following-sibling::div[1]",
+                        'regex' => '^\s*(0)\s*(?:of|из)', 'map' => ['0' => 'sold'], 'strict' => true,
+                    ],
+                ],
+            ],
+
             '760-domenica-group' => [
                 'default_city' => 'paphos-en',
                 'website' => 'https://www.domenicagroup.com',

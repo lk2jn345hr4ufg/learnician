@@ -33,6 +33,14 @@ class Discovery
         $urls = array_values(array_filter($urls, fn ($u) => $this->matches($u, $config)));
         $log[] = count($urls) . ' item URLs matched filters';
 
+        // "rewrite": {"#/project/#": "/en/project/"} — e.g. the sitemap lists the Russian pages, we scrape the English ones.
+        if (! empty($config['rewrite'])) {
+            foreach ((array) $config['rewrite'] as $from => $to) {
+                $urls = array_map(fn ($u) => preg_replace(self::regex($from), $to, $u) ?? $u, $urls);
+            }
+            $urls = array_values(array_unique($urls));
+        }
+
         if (count($urls) > $limit) {
             $log[] = "Limited to first {$limit}";
             $urls = array_slice($urls, 0, $limit);

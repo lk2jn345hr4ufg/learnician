@@ -341,8 +341,8 @@ class Applier
 
     public function resolveCity(array $data, ScrapeSource $source): ?int
     {
-        $haystack = mb_strtolower(implode(' ', array_filter([$data['city'] ?? null, $data['address'] ?? null, $data['title'] ?? null])));
-        if ($haystack !== '') {
+        $haystacks = array_values(array_filter(array_map(fn ($v) => mb_strtolower(trim((string) $v)), [$data['city'] ?? null, $data['address'] ?? null, $data['title'] ?? null])));
+        if ($haystacks) {
             $cities = City::where('country_id', $source->country_id)->get();
             // City field / address first, then the title. Longer names first so "Paphos" doesn't eat "Kato Paphos" etc.
             $candidates = [];
@@ -354,9 +354,12 @@ class Applier
                 }
             }
             usort($candidates, fn ($a, $b) => mb_strlen($b[0]) <=> mb_strlen($a[0]));
-            foreach ($candidates as [$name, $id]) {
-                if (preg_match('/(^|[^\pL])' . preg_quote($name, '/') . '([^\pL]|$)/u', $haystack)) {
-                    return $id;
+            // The city field decides first (a district like "Pegeia" beats "Paphos" in the address), then address, then title.
+            foreach ($haystacks as $haystack) {
+                foreach ($candidates as [$name, $id]) {
+                    if (preg_match('/(^|[^\pL])' . preg_quote($name, '/') . '([^\pL]|$)/u', $haystack)) {
+                        return $id;
+                    }
                 }
             }
         }

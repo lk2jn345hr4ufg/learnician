@@ -366,4 +366,116 @@ HTML;
         $this->withoutVite();
         $this->get("/cyprus/en/project/{$project->routeSlug()}")->assertOk()->assertSee('3–4')->assertSee('19');
     }
+
+    private function antariaPage(): string
+    {
+        $spec = fn ($k, $v) => "<div class=\"section-hero-card__specification flex flex_nowrap flex_justify\"><div class=\"section-hero-card__specification-key h6 b\">$k</div><div class=\"section-hero-card__specification-value\">$v</div></div>";
+        $feat = fn ($k, $v) => "<div class=\"part-card-specifications__feature flex\"><div class=\"part-card-specifications__feature-content\"><div class=\"part-card-specifications__feature-label\">$k</div><div class=\"part-card-specifications__feature-text\">$v</div></div></div>";
+        $f = fn ($k, $v) => "<div class=\"item-lots__feature\"><div class=\"item-lots__feature-label color-gray-dark responsive-from-large-tablet\">$k</div><div class=\"item-lots__feature-text\">$v</div></div>";
+        $lot = fn ($name, $int, $ver1, $ver2, $plot, $beds, $price, $label = '') => '<div class="section-lots__item-lots js-custom-filter-item item-lots' . ($label ? ' item-lots_disabled' : '') . '">'
+            . '<div class="item-lots__preview"><picture><img src="/images/thumbs-contain-52x38-drawings/x.jpg"></picture></div>'
+            . ($label ? "<div class=\"item-lots__label item-lots__label_yellow b\">$label</div>" : '')
+            . "<div class=\"item-lots__caption b\">$name</div><div class=\"item-lots__features\">"
+            . $f('Internal area', "$int m<sup>2</sup>") . $f('Total area', ($int + 27) . ' m<sup>2</sup>') . $f('Uncovered veranda', "$ver1 m<sup>2</sup>")
+            . $f('Covered veranda', "$ver2 m<sup>2</sup>") . $f('Plot area', "$plot m<sup>2</sup>") . $f('Bedrooms', $beds) . $f('Bathrooms', $beds)
+            . $f('Price per m2', $label ?: '€5 658') . '</div>'
+            . "<div class=\"item-lots__price b js-custom-filter-type-price\">$price</div><a class=\"item-lots__button-primary\" href=\"#\"><span>Download PDF</span></a></div>";
+        $img = fn ($h) => "<div class=\"section-hero-card__slide swiper-slide\"><picture class=\"section-hero-card__module-photo module-photo\"><source srcset=\"https://antariahomes.com/images/thumbs-contain-1880x1120-objects/$h.webp\" type=\"image/webp\"><img class=\"object-fit-cover\" src=\"https://antariahomes.com/images/thumbs-contain-1880x1120-objects/$h.jpg\" alt=\"Velaro Homes, Paphos\"></picture></div>";
+
+        return '<html><head><title>Velaro Homes | Residential properties in Paphos | Antaria Homes</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Velaro Homes","brand":{"@type":"Organization","name":"Antaria Homes"},"offers":{"@type":"AggregateOffer","priceCurrency":"EUR","lowPrice":"1075000","highPrice":"1350000"}}</script></head><body>
+<header><nav><a href="/en/projects/">Catalog</a></nav></header>
+<section class="section"><div class="section-hero-card__wrapper wrapper"><div class="section-hero-card__header"><h1>Velaro Homes</h1><div>Cyprus, Paphos, Pegeia</div>
+<div class="section-hero-card__preview"><div class="section-hero-card__slider swiper"><div class="swiper-wrapper">' . $img('Kfsbo') . $img('AvfBv') . $img('Kfsbo') . '</div></div>
+<div class="section-hero-card__distance flex"><div class="section-hero-card__distance-item flex"><div class="section-hero-card__distance-text">To the sea 4 minutes</div></div><div class="section-hero-card__distance-item flex"><div class="section-hero-card__distance-text">To the school 3 minutes</div></div></div></div></div>
+<div class="section-hero-card__price flex"><div class="section-hero-card__price-current h4 strong js-price-eur">from €1 075 000</div></div>
+<div class="section-hero-card__specifications-list">' . $spec('Purpose', 'Sell') . $spec('City', 'Paphos') . $spec('District', 'Pegeia') . $spec('Available lots', '8 of 19') . $spec('Area', '167-207 m2') . $spec('Price per m2', 'from €5 658') . $spec('Floors', '2') . '</div>
+<div class="section-hero-card__content"><div class="section-hero-card__part-card-specifications part-card-specifications"><div class="part-card-specifications__features flex">'
+            . $feat('Area', '167-207 m2') . $feat('Property type', 'Residential properties') . $feat('Key handover', 'Q4 2028') . $feat('Property type', 'Villas') . $feat('Status', 'Under construction') . $feat('View', 'Sea, seashore') . '</div>
+<div class="part-card-specifications__text"><p>Velaro Homes is an exclusive collection of contemporary luxury villas designed to offer a refined Mediterranean lifestyle in Pegeia.</p><p>Each villa has a private pool.</p></div></div></div>
+<div class="section-hero-card__features"><div class="section-hero-card__features-list flex"><div class="section-hero-card__features-item h6">swimming pool</div><div class="section-hero-card__features-item h6">underfloor heating</div></div></div>
+<a href="https://www.google.com/maps/place/34.8856,32.3592" target="_blank">View on map</a></div></section>
+<section class="section-lots"><div class="section-lots__wrapper"><div class="section-lots__header"><h2 class="section-lots__title">Available lots</h2></div>
+<div class="section-lots__list-labels"><div>Floor plan</div><div>Lots</div><div>Internal area</div><div>Bedrooms</div><div class="section-lots__list-label section-lots__list-label_price">Price</div></div>'
+            . $lot('Villa 17', 190, 15, 27, 385, 3, '€1 075 000') . $lot('Villa 8', 207, 19, 27, 540, 4, '€1 350 000')
+            . $lot('Villa 1', 207, 19, 27, 517, 4, 'Reserved', 'Reserved') . $lot('Villa 11', 206, 10, 27, 547, 4, 'Sold') . '</div></section>
+<footer>© Antaria Homes</footer></body></html>';
+    }
+
+    public function test_antaria_agency_project_page(): void
+    {
+        $source = $this->source('antaria-homes');
+        $this->assertTrue(app(\App\Scraping\Discovery::class)->matches('https://antariahomes.com/en/project/velarohomes/', $source->discovery));
+        $this->assertFalse(app(\App\Scraping\Discovery::class)->matches('https://antariahomes.com/project/velarohomes/', $source->discovery));
+        $this->assertFalse(app(\App\Scraping\Discovery::class)->matches('https://antariahomes.com/projects/paphos/', $source->discovery));
+        $this->assertFalse(app(\App\Scraping\Discovery::class)->matches('https://antariahomes.com/articles/x/', $source->discovery));
+
+        $url = 'https://antariahomes.com/en/project/velarohomes/';
+        $d = app(Extractor::class)->extract($this->antariaPage(), $url, $source->extraction);
+
+        $this->assertSame('Velaro Homes', $d['title']);
+        $this->assertNotSame('sold', $d['sale_status'] ?? null);        // 8 of 19 available
+        $this->assertSame('sold', app(Extractor::class)->extract(str_replace('>8 of 19<', '>0 of 19<', $this->antariaPage()), $url, $source->extraction)['sale_status']);
+        $this->assertSame('Pegeia', $d['city']);
+        $this->assertSame('Paphos, Pegeia', $d['address']);
+        $this->assertEquals(1075000, $d['price']);
+        $this->assertSame(19, $d['units_total']);
+        $this->assertSame('2028-12-31', substr((string) $d['completion_date'], 0, 10));
+        $this->assertSame('Under construction', $d['construction_status']);
+        $this->assertSame('Residential properties, Villas', $d['type']);
+        $this->assertSame(['swimming pool', 'underfloor heating'], $d['features']);
+        $this->assertSame(['To the sea 4 minutes', 'To the school 3 minutes'], $d['nearby']);
+        $this->assertStringContainsString('refined Mediterranean lifestyle', $d['description']);
+        $this->assertSame([
+            'https://antariahomes.com/images/thumbs-contain-1880x1120-objects/Kfsbo.jpg',
+            'https://antariahomes.com/images/thumbs-contain-1880x1120-objects/AvfBv.jpg',
+        ], $d['images']);
+        $this->assertEqualsWithDelta(34.8856, $d['lat'], 0.0001);
+        $this->assertEqualsWithDelta(32.3592, $d['lng'], 0.0001);
+
+        $this->assertCount(4, $d['units']);
+        $this->assertEquals(['unit' => 'Villa 17', 'area_covered' => 190, 'area_veranda' => 42, 'area_plot' => 385, 'bedrooms' => 3, 'bathrooms' => 3, 'price' => 1075000, 'sale_status' => 'available'], $d['units'][0]);
+        $this->assertSame('reserved', $d['units'][2]['sale_status']);
+        $this->assertArrayNotHasKey('price', $d['units'][2]);
+        $this->assertSame('sold', $d['units'][3]['sale_status']);
+
+        $runner = app(\App\Scraping\ScrapeRunner::class);
+        $run = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
+        $item = $runner->store($source, $run, $url, $d);
+        $this->assertSame('pending', $item->state);
+        $project = app(\App\Scraping\Applier::class)->approve($item)->fresh();
+        $this->assertSame('peyia', $project->city->slug['en']);              // district Pegeia beats city Paphos
+        $this->assertSame('new-build-villas', $project->type->slug['en']);
+        $this->assertSame(4, $project->properties()->count());               // every lot is a unit; sold ones are hidden from the catalog
+        $this->assertSame('sold', $project->properties()->where('unit_key', 'like', '%11%')->value('sale_status'));
+        $this->assertEquals(1075000, $project->price_from);
+    }
+
+    public function test_antaria_skips_projects_already_listed_by_their_developer(): void
+    {
+        $olias = \App\Models\Developer::where('slug', '745-olias-homes')->first();
+        $existing = \App\Models\Project::create(['country_id' => $olias->country_id, 'developer_id' => $olias->id, 'name' => ['en' => 'Velaro'], 'slug' => 'velaro']);
+
+        $source = $this->source('antaria-homes');
+        $d = app(Extractor::class)->extract($this->antariaPage(), 'https://antariahomes.com/en/project/velarohomes/', $source->extraction);
+        $run = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
+        $item = app(\App\Scraping\ScrapeRunner::class)->store($source, $run, 'https://antariahomes.com/en/project/velarohomes/', $d);
+
+        $this->assertSame('rejected', $item->state);
+        $this->assertStringContainsString("project #{$existing->id}", $item->last_error);
+        $this->assertStringContainsString('Olias Homes', $item->last_error);
+        // the note survives the next run
+        $run2 = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
+        $this->assertStringContainsString('Already in the catalog', app(\App\Scraping\ScrapeRunner::class)->store($source, $run2, 'https://antariahomes.com/en/project/velarohomes/', $d)->last_error);
+
+        $this->assertSame('velaro', \App\Scraping\ScrapeRunner::projectKey('The Velaro Homes'));
+        $this->assertSame('pafiliaplaza', \App\Scraping\ScrapeRunner::projectKey('Pafilia Plaza Residences'));
+    }
+
+    public function test_discovery_rewrite(): void
+    {
+        $cfg = ['type' => 'urls', 'urls' => ['https://antariahomes.com/project/rays/', 'https://antariahomes.com/project/rays/'],
+            'rewrite' => ['#^(https?://antariahomes\.com)/project/#' => '$1/en/project/']];
+        $this->assertSame(['https://antariahomes.com/en/project/rays/'], app(\App\Scraping\Discovery::class)->discover($cfg, 'https://antariahomes.com')['urls']);
+    }
 }

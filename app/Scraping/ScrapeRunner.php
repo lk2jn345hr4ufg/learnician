@@ -131,8 +131,15 @@ class ScrapeRunner
             // Already-sold units aren't worth a moderator's time (source option "skip_sold", on by default).
             $sold = str_contains(strtolower((string) ($data['sale_status'] ?? '')), 'sold');
             $state = $sold && ($source->defaults['skip_sold'] ?? true) ? 'rejected' : 'pending';
+            // Agencies resell developers' projects: skip ones already in the catalog (source option "skip_known_projects").
+            $note = null;
+            if ($state === 'pending' && $source->entity === 'project' && ($source->defaults['skip_known_projects'] ?? false)
+                && ($dup = self::knownProject($source, (string) ($data['title'] ?? '')))) {
+                $state = 'rejected';
+                $note = "Already in the catalog: project #{$dup->id} \"{$dup->tr('name')}\"" . ($dup->developer ? " by {$dup->developer->name}" : '');
+            }
             $item->fill([
-                'url' => $url, 'state' => $state, 'data' => $data, 'data_hash' => $hash,
+                'url' => $url, 'state' => $state, 'data' => $data, 'data_hash' => $hash, 'last_error' => $note,
                 'first_seen_at' => $now, 'last_seen_at' => $now, 'last_seen_run_id' => $run->id, 'last_changed_at' => $now,
             ])->save();
             $item->changes()->create(['scrape_run_id' => $run->id, 'type' => 'new', 'diff' => null]);
@@ -141,7 +148,8 @@ class ScrapeRunner
             return $item;
         }
 
-        $item->fill(['last_seen_at' => $now, 'last_seen_run_id' => $run->id, 'missing_count' => 0, 'last_error' => null]);
+        $item->fill(['last_seen_at' => $now, 'last_seen_run_id' => $run->id, 'missing_count' => 0,
+            'last_error' => $item->state === 'rejected' ? $item->last_error : null]);
 
         if ($item->is_gone) {
             $item->is_gone = false;
@@ -174,6 +182,28 @@ class ScrapeRunner
         $item->save();
 
         return $item;
+    }
+
+    /** A project of another developer with the same name ("Velaro Homes" = "Velaro"), if any. */
+    public static function knownProject(ScrapeSource $source, string $title): ?\App\Models\Project
+    {
+        $key = self::projectKey($title);
+        if ($key === '') {
+            return null;
+        }
+
+        return \App\Models\Project::with('developer')->where('country_id', $source->country_id)
+            ->where(fn ($q) => $q->whereNull('developer_id')->orWhere('developer_id', '!=', $source->developer_id))
+            ->get()->first(fn ($p) => collect((array) $p->name)->contains(fn ($n) => self::projectKey((string) $n) === $key));
+    }
+
+    /** "The Velaro Homes" → "velaro": lower-case, no generic words, letters/digits only. */
+    public static function projectKey(string $name): string
+    {
+        $s = mb_strtolower(\Illuminate\Support\Str::ascii($name));
+        $s = preg_replace('/\b(the|homes?|residences?|residential|villas?|village|resort|project|complex|apartments?|by\s+\w+)\b/u', ' ', $s);
+
+        return preg_replace('/[^a-z0-9]+/', '', $s);
     }
 
     public function finish(ScrapeRun $run): void

@@ -5,6 +5,7 @@
     <a href="{{ $item->url }}" target="_blank" class="btn-ghost py-1.5">Open on developer site ↗</a>
 @endsection
 @section('content')
+@if ($item->last_error)<div class="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200">{{ $item->last_error }}</div>@endif
 <div class="grid gap-6 xl:grid-cols-[1fr_380px]">
     <div class="space-y-6">
         <div class="flex flex-wrap gap-2">

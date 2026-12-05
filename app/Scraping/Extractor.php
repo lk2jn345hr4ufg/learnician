@@ -157,7 +157,9 @@ class Extractor
         }
         if (! empty($rule['join']) && $values) {
             // several paragraphs/blocks → one value
-            return implode($type === 'html' ? "\n" : ' ', array_map(fn ($v) => is_array($v) ? implode(' ', $v) : (string) $v, $values));
+            $glue = is_string($rule['join']) ? $rule['join'] : ($type === 'html' ? "\n" : ' ');
+
+            return implode($glue, array_map(fn ($v) => is_array($v) ? implode(' ', $v) : (string) $v, $values));
         }
         if (! $values && isset($rule['default'])) {
             $values[] = $rule['default'];
@@ -276,6 +278,9 @@ class Extractor
      */
     public function unitsTable(Crawler $c, array $rule): array
     {
+        if (! empty($rule['cards'])) {
+            return $this->unitCards($c, $rule);
+        }
         $selector = $rule['table'] ?? 'auto';
         $columns = array_merge(self::UNIT_COLUMNS, array_map(fn ($v) => (array) $v, $rule['columns'] ?? []));
         $tables = $selector === 'auto' ? $c->filter('table') : Selector::filter($c, $selector);
@@ -341,6 +346,77 @@ class Extractor
         }
 
         return [];
+    }
+
+    /**
+     * Units shown as repeated cards with label/value pairs instead of a table.
+     * Rule: {"cards": ".item-lots", "name": ".item-lots__caption", "feature": ".item-lots__feature",
+     *        "label": ".item-lots__feature-label", "value": ".item-lots__feature-text",
+     *        "price": ".item-lots__price", "status": ".item-lots__label"}
+     * Labels are matched like table headers ("Bedrooms", "Internal area", "Plot area" …); "price per m2" is ignored,
+     * several veranda fields are added up. A price text like "Sold"/"Reserved" sets the status.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function unitCards(Crawler $c, array $rule): array
+    {
+        $columns = array_merge(self::UNIT_COLUMNS, array_map(fn ($v) => (array) $v, $rule['columns'] ?? []));
+        $text = fn (Crawler $n) => trim(preg_replace('/\s+/u', ' ', $n->text('')));
+        $rows = [];
+
+        foreach (Selector::filter($c, $rule['cards']) as $node) {
+            $card = new Crawler($node, $c->getUri());
+            $row = [];
+            if (! empty($rule['name']) && ($n = Selector::filter($card, $rule['name']))->count()) {
+                $row['unit'] = $text($n->first());
+            }
+
+            foreach (Selector::filter($card, $rule['feature'] ?? '*') as $f) {
+                $f = new Crawler($f, $c->getUri());
+                $label = ($l = Selector::filter($f, $rule['label'] ?? '*:first-child'))->count() ? mb_strtolower($text($l->first())) : '';
+                $value = ($v = Selector::filter($f, $rule['value'] ?? '*:last-child'))->count() ? $text($v->first()) : '';
+                if ($label === '' || $value === '' || preg_match('/per\s*m|за\s*м|\/\s*m|pdf|plan|схема/u', $label)) {
+                    continue;
+                }
+                foreach ($columns as $field => $needles) {
+                    foreach ($needles as $needle) {
+                        if (! str_contains($label, mb_strtolower($needle))) {
+                            continue;
+                        }
+                        $val = match ($field) {
+                            'bedrooms', 'bathrooms' => preg_match('/studio/i', $value) ? 0 : (($n = Normalizer::number($value)) === null ? null : (int) $n),
+                            'floor' => self::floorNumber($value),
+                            'price' => Normalizer::price($value),
+                            'area_covered', 'area_veranda', 'area_plot' => Normalizer::number(preg_replace('/\s*m\s*2$|m²$/u', '', $value)),
+                            'sale_status' => self::unitStatus($value),
+                            default => $value,
+                        };
+                        if ($val !== null && $val !== '') {
+                            if ($field === 'area_veranda' && isset($row[$field])) {
+                                $row[$field] += $val;            // covered + uncovered veranda
+                            } elseif (! isset($row[$field])) {
+                                $row[$field] = $val;             // first label wins ("Internal area" before "Total area")
+                            }
+                        }
+                        break 2;
+                    }
+                }
+            }
+
+            $priceText = ! empty($rule['price']) && ($p = Selector::filter($card, $rule['price']))->count() ? $text($p->first()) : '';
+            $statusText = ! empty($rule['status']) && ($st = Selector::filter($card, $rule['status']))->count() ? $text($st->first()) : '';
+            if ($priceText !== '' && ($price = Normalizer::price($priceText))) {
+                $row['price'] = $price;
+            }
+            $row['sale_status'] = self::unitStatus($statusText . ' ' . (isset($row['price']) ? '' : $priceText));
+
+            $row = array_filter($row, fn ($v) => $v !== null && $v !== '');
+            if (count(array_intersect_key($row, array_flip(['bedrooms', 'area_covered', 'price', 'unit']))) >= 2) {
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
     }
 
     public static function floorNumber(string $v): ?int
@@ -598,7 +674,7 @@ class Extractor
             if (preg_match('/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/', $s, $m)) {      // place: !3d{lat}!4d{lng}
                 return [(float) $m[1], (float) $m[2]];
             }
-            if (preg_match('/(?:@|[?&](?:q|ll|center|query|destination)=|^)(-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/', $s, $m)) {
+            if (preg_match('/(?:@|[?&](?:q|ll|center|query|destination)=|\/place\/|^)(-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/', $s, $m)) {
                 return [(float) $m[1], (float) $m[2]];
             }
         }

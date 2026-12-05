@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
     {
         $cy = Country::updateOrCreate(['code' => 'cyprus'], [
             'name' => ['en' => 'Cyprus', 'uk' => 'Кіпр', 'ru' => 'Кипр'],
-            'locales' => ['en', 'uk', 'ru'], 'default_locale' => 'en', 'currency' => 'EUR', 'sort' => 1,
+            'locales' => ['en', 'uk', 'ru', 'he'], 'default_locale' => 'en', 'currency' => 'EUR', 'sort' => 1,
         ]);
         $kz = Country::updateOrCreate(['code' => 'kz'], [
             'name' => ['en' => 'Kazakhstan', 'uk' => 'Казахстан', 'ru' => 'Казахстан'],
@@ -91,6 +91,29 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
+        // Hebrew: names and "in …" forms (added only where missing, so admin edits stay). URLs use the English slugs.
+        $he = [
+            'Cyprus' => ['קפריסין', 'בקפריסין'], 'Kazakhstan' => ['קזחסטן', 'בקזחסטן'],
+            'Paphos' => ['פאפוס', 'בפאפוס'], 'Limassol' => ['לימסול', 'בלימסול'], 'Peyia' => ['פגייה', 'בפגייה'],
+            'Chloraka' => ['כלורקה', 'בכלורקה'], 'Yeroskipou' => ['ירוסקיפו', 'בירוסקיפו'], 'Tala' => ['טאלה', 'בטאלה'],
+            'Konia' => ['קוניה', 'בקוניה'], 'Polis' => ['פוליס', 'בפוליס'], 'Larnaca' => ['לרנקה', 'בלרנקה'],
+            'Nicosia' => ['ניקוסיה', 'בניקוסיה'], 'Ayia Napa' => ['איה נאפה', 'באיה נאפה'],
+            'Apartments' => ['דירות', null], 'Villas' => ['וילות', null], 'Townhouses' => ['בתים טוריים', null],
+            'Maisonettes' => ['דירות דופלקס', null], 'Houses' => ['בתים', null],
+        ];
+        foreach ([...Country::all(), ...City::all(), ...PropertyType::all()] as $m) {
+            if (! isset($he[$en = $m->tr('name', 'en')])) {
+                continue;
+            }
+            [$name, $in] = $he[$en];
+            $names = $m->name ?? [];
+            empty($names['he']) && $m->name = $names + ['he' => $name];
+            if ($in !== null && empty(($m->name_in ?? [])['he'])) {
+                $m->name_in = ($m->name_in ?? []) + ['he' => $in];
+            }
+            $m->isDirty() && $m->save();
+        }
+
         // Developers currently listed on learnician.com (legacy slugs keep old URLs alive).
         $devs = [
             ['Olias Homes', '745-olias-homes', 'https://www.oliashomes.com'],
@@ -112,6 +135,7 @@ class DatabaseSeeder extends Seeder
             ['Вторичная Недвижимость', '857-vtorichnaq-nedwizhimost', null],
             ['PROSPECTA DEVELOPMENT', '901-prospecta-development', null],
             ['Property Gallery', '477-property-gallery', 'https://cypruspropertygallery.com'],
+            ['Antaria Homes', 'antaria-homes', 'https://antariahomes.com'],   // agency: resells several developers' projects
         ];
         foreach ([['Qazaq Stroy', '465-qazaq-stroy'], ['BI Group', '607-bi-group'], ['Bazis-A', '797-bazis-a'],
             ['Exclusive Qurylys', '827-exclusive-qurylys'], ['SABA Group', '866-saba-group-kz']] as $i => [$name, $slug]) {

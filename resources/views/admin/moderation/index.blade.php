@@ -30,6 +30,7 @@
                     <td class="max-w-sm">
                         <a href="{{ route('admin.moderation.show', $item) }}" class="font-semibold text-slate-900 hover:text-sea-700">{{ $d['title'] ?? $item->url }}</a>
                         <div class="truncate text-xs text-slate-400"><a href="{{ $item->url }}" target="_blank">{{ $item->url }}</a></div>
+                        @if ($item->last_error)<div class="text-xs text-amber-700">{{ $item->last_error }}</div>@endif
                         @if ($item->pending_changes)<div class="mt-1 text-xs text-violet-700">Changed: {{ implode(', ', array_keys($item->pending_changes)) }}</div>@endif
                         @if ($item->is_gone)<span class="tag tag-gone">gone</span>@endif
                     </td>
