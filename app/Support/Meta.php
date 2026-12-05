@@ -28,7 +28,7 @@ class Meta
             'bedrooms' => $p->bedrooms ?: '',
             'bedrooms_text' => $p->bedrooms ? trans_choice('site.meta.bedrooms', $p->bedrooms) : '',
             'area' => $p->area_covered ? num($p->area_covered) : '',
-            'developer' => $p->developer?->name,
+            'developer' => $p->developer?->isAgency() ? '' : $p->developer?->name,
             'project' => $p->project?->tr('name'),
         ] + self::typeVars($p->type) + self::cityVars($p->city);
 
@@ -42,7 +42,7 @@ class Meta
         $vars = self::base($market) + [
             'name' => $p->tr('name'),
             'price_from' => $p->price_from > 0 ? money($p->price_from, $p->currency) : '',
-            'developer' => $p->developer?->name,
+            'developer' => $p->developer?->isAgency() ? '' : $p->developer?->name,
             'units' => $p->units_total ?: '',
             'units_text' => $p->units_total ? trans_choice('site.meta.units', $p->units_total) : '',
             'bedrooms' => $min ? ($max != $min ? "{$min}–{$max}" : (string) $min) : '',
@@ -78,7 +78,7 @@ class Meta
             'projects_text' => $projects ? trans_choice('site.meta.projects', $projects) : '',
         ];
 
-        return self::render('developer', $vars, null, $page);
+        return self::render($d->isAgency() ? 'agency' : 'developer', $vars, null, $page);
     }
 
     public static function forProjects(Country $market, int $count, int $page = 1): array
@@ -236,7 +236,12 @@ class Meta
             return $v;
         }
 
-        return __('site.meta.in', ['name' => $m->tr('name')]);
+        $name = (string) $m->tr('name');
+        if ($locale === 'he' && ! preg_match('/\p{Hebrew}/u', $name)) {
+            return 'ב־' . $name;   // Hebrew prefix before a Latin name needs a maqaf
+        }
+
+        return __('site.meta.in', ['name' => $name]);
     }
 
     /** A translation for exactly this locale (no fallback to other languages). */

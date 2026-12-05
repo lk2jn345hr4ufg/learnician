@@ -4,6 +4,8 @@
         ['properties', __('site.nav.properties'), route('properties')],
         ['projects', __('site.nav.projects'), route('projects')],
         ['developers', __('site.nav.developers'), route('developers')],
+        ...(\App\Models\Developer::where('country_id', $market->id)->where('is_active', true)->agencies()->exists()
+            ? [['agencies', __('site.nav.agencies'), route('agencies')]] : []),
         ['blog', __('site.nav.blog'), route('blog')],
         ['about', __('site.nav.about'), route('page', [$loc, 'about-us'])],
         ['contact', __('site.nav.contact'), route('page', [$loc, 'contact-us'])],
@@ -11,7 +13,7 @@
     $countries = \App\Models\Country::where('is_active', true)->orderBy('sort')->get();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ $loc }}">
+<html lang="{{ $loc }}" dir="{{ in_array($loc, config('app.rtl_locales', [])) ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -36,7 +38,7 @@
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl ?: url()->current() }}">
-    <meta property="og:locale" content="{{ ['en' => 'en_US', 'uk' => 'uk_UA', 'ru' => 'ru_RU'][$loc] ?? $loc }}">
+    <meta property="og:locale" content="{{ ['en' => 'en_US', 'uk' => 'uk_UA', 'ru' => 'ru_RU', 'he' => 'he_IL'][$loc] ?? $loc }}">
     @if (trim($__env->yieldContent('og_image')))
         <meta property="og:image" content="@yield('og_image')">
         <meta name="twitter:card" content="summary_large_image">
@@ -61,7 +63,7 @@
                 <a href="{{ $url }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ str_starts_with(url()->current(), $url) && $key !== 'about' ? 'text-sea-700' : 'text-slate-600 hover:text-slate-900' }}">{{ $label }}</a>
             @endforeach
         </nav>
-        <div class="ml-auto flex items-center gap-2">
+        <div class="ms-auto flex items-center gap-2">
             @if ($countries->count() > 1)
                 <div class="hidden items-center rounded-lg border border-slate-200 p-0.5 text-xs font-bold sm:flex">
                     @foreach ($countries as $c)

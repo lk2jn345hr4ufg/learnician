@@ -67,7 +67,7 @@
             @if ($units->isNotEmpty())
                 <h2 class="mt-10 text-xl font-bold text-slate-900">{{ __('site.units') }}</h2>
                 <div class="card mt-4 overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table class="w-full text-start text-sm">
                         <thead class="text-xs text-slate-500 uppercase"><tr><th class="p-3">{{ __('site.type') }}</th><th class="p-3">{{ __('site.bedrooms') }}</th><th class="p-3">{{ __('site.area') }}</th><th class="p-3">{{ __('site.price_from') }}</th><th class="p-3"></th></tr></thead>
                         <tbody>
                         @foreach ($units as $u)
@@ -90,12 +90,12 @@
         <aside class="space-y-5 lg:sticky lg:top-24 lg:self-start">
             @include('partials.lead-form', ['subject' => $p, 'title' => $title])
             @if ($p->developer)
-                <a href="{{ route('developer', $p->developer->slug) }}" class="card block p-5 hover:border-sea-200">
-                    <div class="text-xs font-semibold text-slate-500 uppercase">{{ __('site.developer') }}</div>
+                <a href="{{ $p->developer->url() }}" class="card block p-5 hover:border-sea-200">
+                    <div class="text-xs font-semibold text-slate-500 uppercase">{{ __($p->developer->isAgency() ? 'site.agency' : 'site.developer') }}</div>
                     <div class="mt-1 text-lg font-bold">{{ $p->developer->name }}</div>
                 </a>
             @endif
-            @if ($p->source_url)<a href="{{ $p->source_url }}" target="_blank" rel="noopener nofollow" class="btn-ghost w-full">{{ __('site.developer_page') }} ↗</a>@endif
+            @if ($p->source_url)<a href="{{ $p->source_url }}" target="_blank" rel="noopener nofollow" class="btn-ghost w-full">{{ __($p->developer?->isAgency() ? 'site.agency_page' : 'site.developer_page') }} ↗</a>@endif
         </aside>
     </div>
 </div>

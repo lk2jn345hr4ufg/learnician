@@ -27,7 +27,7 @@ class DeletedListing extends Model
     {
         $dev = $this->developer_id ? Developer::where('id', $this->developer_id)->where('is_active', true)->first() : null;
         if ($dev) {
-            return route('developer', $dev->slug);
+            return $dev->url();
         }
         $city = $this->city_id ? City::find($this->city_id) : null;
         $type = $this->property_type_id ? PropertyType::find($this->property_type_id) : null;

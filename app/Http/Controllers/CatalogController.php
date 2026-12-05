@@ -35,7 +35,7 @@ class CatalogController extends Controller
         $cities = City::where('country_id', $market->id)->where('is_active', true)
             ->withCount(['properties' => fn ($q) => $q->visible()])->orderBy('sort')->get()
             ->filter(fn ($c) => $c->properties_count > 0);
-        $developers = Developer::where('country_id', $market->id)->where('is_active', true)
+        $developers = Developer::where('country_id', $market->id)->where('is_active', true)->developers()
             ->withCount(['properties' => fn ($q) => $q->visible()])->orderByDesc('properties_count')->limit(12)->get();
 
         return view('catalog.home', compact('latest', 'cities', 'developers') + $this->filterOptions($market));
@@ -157,7 +157,7 @@ class CatalogController extends Controller
         return [
             'types' => PropertyType::orderBy('sort')->get(),
             'cityOptions' => City::where('country_id', $market->id)->where('is_active', true)->orderBy('sort')->get(),
-            'developersList' => Developer::where('country_id', $market->id)->where('is_active', true)->orderBy('name')->get(),
+            'developersList' => Developer::where('country_id', $market->id)->where('is_active', true)->developers()->orderBy('name')->get(),
         ];
     }
 }

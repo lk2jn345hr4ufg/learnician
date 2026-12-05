@@ -144,6 +144,9 @@ class DatabaseSeeder extends Seeder
         foreach ($devs as $i => [$name, $slug, $site]) {
             $dev = Developer::firstOrNew(['slug' => $slug]);
             $dev->fill(['name' => $name, 'country_id' => $devs[$i][3] ?? $cy->id, 'sort' => $i]);
+            if (in_array($slug, ['antaria-homes'], true)) {
+                $dev->kind = 'agency';          // resells other developers' projects
+            }
             $dev->website ??= $site;
             $dev->save();
         }

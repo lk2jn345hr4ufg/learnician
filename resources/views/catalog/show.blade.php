@@ -100,8 +100,8 @@
                     <dl class="mt-3 space-y-2 text-sm">
                         @foreach ($costs as $c)
                             <div class="flex justify-between gap-3">
-                                <dt class="text-slate-600">{{ $c['label'] }} <span class="text-slate-400">{{ $c['note'] }}</span></dt>
-                                <dd class="font-semibold text-slate-900">{{ is_array($c['amount']) ? money($c['amount'][0]) . '–' . money($c['amount'][1]) : ($c['amount'] > 0 ? money($c['amount']) : '€0') }}</dd>
+                                <dt class="text-slate-600">{{ $c['label'] }} <span class="text-slate-400" dir="ltr">{{ $c['note'] }}</span></dt>
+                                <dd class="font-semibold text-slate-900" dir="ltr">{{ is_array($c['amount']) ? money($c['amount'][0]) . '–' . money($c['amount'][1]) : ($c['amount'] > 0 ? money($c['amount']) : '€0') }}</dd>
                             </div>
                         @endforeach
                     </dl>
@@ -113,16 +113,16 @@
 
             @if ($p->developer)
                 <div class="card p-5">
-                    <div class="text-xs font-semibold text-slate-500 uppercase">{{ __('site.developer') }}</div>
-                    <a href="{{ route('developer', $p->developer->slug) }}" class="mt-1 block text-lg font-bold text-slate-900 hover:text-sea-700">{{ $p->developer->name }}</a>
+                    <div class="text-xs font-semibold text-slate-500 uppercase">{{ __($p->developer->isAgency() ? 'site.agency' : 'site.developer') }}</div>
+                    <a href="{{ $p->developer->url() }}" class="mt-1 block text-lg font-bold text-slate-900 hover:text-sea-700">{{ $p->developer->name }}</a>
                     @if ($p->developer->phone)<a href="tel:{{ preg_replace('/[^\d+]/', '', $p->developer->phone) }}" class="mt-2 block text-sm font-semibold text-sea-700">{{ $p->developer->phone }}</a>@endif
-                    <a href="{{ route('developer', $p->developer->slug) }}" class="mt-3 block text-sm font-semibold text-sea-700">{{ __('site.all_from_developer', ['name' => $p->developer->name]) }} →</a>
+                    <a href="{{ $p->developer->url() }}" class="mt-3 block text-sm font-semibold text-sea-700">{{ __('site.all_from_developer', ['name' => $p->developer->name]) }} <span class="inline-block rtl:-scale-x-100">→</span></a>
                 </div>
             @endif
 
             <div class="flex flex-col gap-2">
                 @if ($mapUrl)<a href="{{ $mapUrl }}" target="_blank" rel="noopener" class="btn-ghost">{{ __('site.route') }}</a>@endif
-                @if ($p->source_url)<a href="{{ $p->source_url }}" target="_blank" rel="noopener nofollow" class="btn-ghost">{{ __('site.developer_page') }} ↗</a>@endif
+                @if ($p->source_url)<a href="{{ $p->source_url }}" target="_blank" rel="noopener nofollow" class="btn-ghost">{{ __($p->developer?->isAgency() ? 'site.agency_page' : 'site.developer_page') }} ↗</a>@endif
             </div>
         </aside>
     </div>
@@ -131,7 +131,7 @@
         <section class="mt-16">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ __('site.more_from_developer', ['name' => $p->developer->name]) }}</h2>
-                <a href="{{ route('developer', $p->developer->slug) }}" class="text-sm font-semibold text-sea-700 hover:text-sea-800">{{ __('site.all_from_developer', ['name' => $p->developer->name]) }} →</a>
+                <a href="{{ $p->developer->url() }}" class="text-sm font-semibold text-sea-700 hover:text-sea-800">{{ __('site.all_from_developer', ['name' => $p->developer->name]) }} <span class="inline-block rtl:-scale-x-100">→</span></a>
             </div>
             <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($fromDeveloper as $s) @include('partials.property-card', ['p' => $s]) @endforeach

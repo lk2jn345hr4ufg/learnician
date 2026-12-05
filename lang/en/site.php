@@ -2,7 +2,7 @@
 
 return [
     'tagline' => 'New-build property catalog in :country',
-    'nav' => ['properties' => 'Properties', 'projects' => 'Projects', 'developers' => 'Developers', 'blog' => 'Blog', 'business' => 'Business', 'about' => 'About us', 'contact' => 'Contact'],
+    'nav' => ['properties' => 'Properties', 'projects' => 'Projects', 'developers' => 'Developers', 'agencies' => 'Agencies', 'blog' => 'Blog', 'business' => 'Business', 'about' => 'About us', 'contact' => 'Contact'],
     'hero_title' => 'New-build homes in :country — straight from developers',
     'hero_text' => 'Every listing is synced with the developer\'s own website, so prices and availability stay current.',
     'search' => 'Search', 'any' => 'Any', 'all_types' => 'All types', 'all_cities' => 'All cities', 'all_developers' => 'All developers',
@@ -34,6 +34,8 @@ return [
     'home' => 'Home', 'properties_in' => ':type in :city', 'by_type_city' => 'Browse by type and city', 'type_in_cities' => ':type by city', 'types_in_city' => 'Property types in :city',
     'properties_all' => 'Properties for sale', 'website' => 'Website', 'phone' => 'Phone',
     'footer_text' => 'Learnician — new-build real estate marketplace.', 'rights' => 'All rights reserved.',
+    'agencies_title' => 'Real estate agencies', 'agencies_in' => 'Agencies in :city', 'agency' => 'Agency', 'agency_page' => 'Property page on the agency\'s site',
+    'agencies_intro' => 'Agencies sell new-build projects of several developers. Projects we already list from the developer directly are not repeated here.',
     'meta' => [
         'in' => 'in :name', 'page' => 'page :n',
         'bedrooms' => ':count bedroom|:count bedrooms', 'properties' => ':count property|:count properties',

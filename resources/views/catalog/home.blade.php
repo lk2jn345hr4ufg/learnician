@@ -15,7 +15,7 @@
 <section class="container-x mt-14">
     <div class="flex items-end justify-between gap-4">
         <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ __('site.latest') }}</h2>
-        <a href="{{ route('properties') }}" class="text-sm font-bold text-sea-700 hover:text-sea-800">{{ __('site.view_all') }} →</a>
+        <a href="{{ route('properties') }}" class="text-sm font-bold text-sea-700 hover:text-sea-800">{{ __('site.view_all') }} <span class="inline-block rtl:-scale-x-100">→</span></a>
     </div>
     <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         @forelse ($latest as $p)
@@ -44,12 +44,12 @@
 <section class="container-x mt-16">
     <div class="flex items-end justify-between gap-4">
         <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ __('site.our_developers') }}</h2>
-        <a href="{{ route('developers') }}" class="text-sm font-bold text-sea-700 hover:text-sea-800">{{ __('site.view_all') }} →</a>
+        <a href="{{ route('developers') }}" class="text-sm font-bold text-sea-700 hover:text-sea-800">{{ __('site.view_all') }} <span class="inline-block rtl:-scale-x-100">→</span></a>
     </div>
     <div class="mt-6 flex flex-wrap gap-2">
         @foreach ($developers as $d)
-            <a href="{{ route('developer', $d->slug) }}" class="chip border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 hover:border-sea-300 hover:text-sea-800">
-                {{ $d->name }} @if ($d->properties_count)<span class="ml-1.5 text-slate-400">{{ $d->properties_count }}</span>@endif
+            <a href="{{ $d->url() }}" class="chip border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 hover:border-sea-300 hover:text-sea-800">
+                {{ $d->name }} @if ($d->properties_count)<span class="ms-1.5 text-slate-400">{{ $d->properties_count }}</span>@endif
             </a>
         @endforeach
     </div>

@@ -24,6 +24,7 @@ class DeveloperController extends CrudController
     {
         return [
             'id' => 'ID', 'name' => 'Name', 'slug' => 'Slug',
+            'kind' => fn (Developer $d) => $d->isAgency() ? '<span class="tag">agency</span>' : 'developer',
             'website' => fn (Developer $d) => $d->website ? '<a href="' . e($d->website) . '" target="_blank">' . e(parse_url($d->website, PHP_URL_HOST)) . '</a>' : '<span class="muted">—</span>',
             'listings' => fn (Developer $d) => "{$d->properties_count} / {$d->projects_count} proj.",
             'scraper' => fn (Developer $d) => $d->scrape_sources_count ? "<a href=\"" . route('admin.sources.index', ['developer_id' => $d->id]) . "\">{$d->scrape_sources_count} source(s)</a>" : '<a href="' . route('admin.sources.create', ['developer_id' => $d->id]) . '">+ add</a>',
@@ -34,7 +35,8 @@ class DeveloperController extends CrudController
     {
         return [
             ['name' => 'name', 'rules' => 'required|string|max:190'],
-            ['name' => 'slug', 'help' => 'URL: /properties/developers/{slug}. Keep old slugs to preserve SEO.'],
+            ['name' => 'kind', 'type' => 'select', 'label' => 'Kind', 'options' => Developer::KINDS, 'help' => 'Agency = resells other developers\' projects; shown in the "Agencies" section at /properties/agencies/{slug}.'],
+            ['name' => 'slug', 'help' => 'URL: /properties/developers/{slug} (agencies: /properties/agencies/{slug}). Keep old slugs to preserve SEO.'],
             ['name' => 'country_id', 'type' => 'select', 'label' => 'Market', 'options' => Country::pluck('code', 'id')->all()],
             ['name' => 'website', 'rules' => 'nullable|url'],
             ['name' => 'logo', 'label' => 'Logo URL', 'rules' => 'nullable|url'],

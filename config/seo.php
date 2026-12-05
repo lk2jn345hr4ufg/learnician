@@ -55,6 +55,11 @@ return [
             'example' => '/cyprus/en/properties/developers/745-olias-homes',
             'vars' => ['developer', 'count', 'count_text', 'projects_count', 'projects_text', 'min_price', 'country', 'country_in', 'site'],
         ],
+        'agency' => [
+            'label' => 'Agency page',
+            'example' => '/cyprus/en/properties/agencies/antaria-homes',
+            'vars' => ['developer', 'count', 'count_text', 'projects_count', 'projects_text', 'min_price', 'country', 'country_in', 'site'],
+        ],
         'projects' => [
             'label' => 'All projects',
             'example' => '/cyprus/en/projects',
@@ -76,6 +81,10 @@ return [
                 'title' => '{title}[, {city}][ — {price}]',
                 'description' => '{type} в продаже[ {city_in}][: {bedrooms_text}][, {area} м²][. Цена {price}][. Застройщик: {developer}]. Фото, характеристики и расходы на покупку — {site}.',
             ],
+            'he' => [
+                'title' => '{title}[, {city}][ — {price}]',
+                'description' => '{type} למכירה[ {city_in}][: {bedrooms_text}][, {area} מ"ר][. מחיר {price}][. יזם: {developer}]. תמונות, פרטים ועלויות רכישה — {site}.',
+            ],
         ],
         'project' => [
             'en' => [
@@ -89,6 +98,10 @@ return [
             'ru' => [
                 'title' => '{name}[ — {type}][ {city_in}][ от {price_from}]',
                 'description' => 'Новостройка {name}[ {city_in}][ от застройщика {developer}][: {units_text}][, {bedrooms_text}][, сдача {completion}][. Цены от {price_from}]. Фото, характеристики и свободные объекты — {site}.',
+            ],
+            'he' => [
+                'title' => '{name}[ — {type}][ {city_in}][ החל מ־{price_from}]',
+                'description' => 'פרויקט חדש {name}[ {city_in}][ של היזם {developer}][: {units_text}][, {bedrooms_text}][, מסירה {completion}][. מחירים החל מ־{price_from}]. תמונות, פרטים ויחידות זמינות — {site}.',
             ],
         ],
         'properties' => [
@@ -104,6 +117,10 @@ return [
                 'title' => 'Новостройки {country_in}[ от {min_price}] — купить у застройщика',
                 'description' => '{count_text} от застройщиков {country_in}[, цены от {min_price}]. Квартиры, виллы и таунхаусы с фото, ценами и планировками — {site}.',
             ],
+            'he' => [
+                'title' => 'נדל"ן חדש מקבלן {country_in}[ החל מ־{min_price}]',
+                'description' => '{count_text} מיזמים {country_in}[, מחירים החל מ־{min_price}]. דירות, וילות ובתים עם תמונות, מחירים ותוכניות — {site}.',
+            ],
         ],
         'type' => [
             'en' => [
@@ -117,6 +134,10 @@ return [
             'ru' => [
                 'title' => '{type} {country_in}[ от {min_price}] — новостройки от застройщиков',
                 'description' => '{count_text}: {type_lc} {country_in} от застройщиков[, цены от {min_price}]. Фото, планировки и цены — {site}.',
+            ],
+            'he' => [
+                'title' => '{type} למכירה {country_in}[ החל מ־{min_price}]',
+                'description' => '{count_text}: {type} למכירה {country_in} ישירות מהיזמים[, מחירים החל מ־{min_price}]. תמונות, תוכניות ומחירים — {site}.',
             ],
         ],
         'city' => [
@@ -132,6 +153,10 @@ return [
                 'title' => 'Новостройки {city_in}[ от {min_price}] — купить недвижимость',
                 'description' => '{count_text} {city_in} от застройщиков[, цены от {min_price}]. Квартиры, виллы и таунхаусы с фото и ценами — {site}.',
             ],
+            'he' => [
+                'title' => 'נדל"ן חדש למכירה {city_in}[ החל מ־{min_price}]',
+                'description' => '{count_text} {city_in} מיזמים[, מחירים החל מ־{min_price}]. דירות, וילות ובתים עם תמונות ומחירים — {site}.',
+            ],
         ],
         'type_city' => [
             'en' => [
@@ -145,6 +170,10 @@ return [
             'ru' => [
                 'title' => '{type} {city_in}[ от {min_price}] — новостройки',
                 'description' => '{count_text}: {type_lc} {city_in}[, цены от {min_price}]. Новостройки от застройщиков с фото и планировками — {site}.',
+            ],
+            'he' => [
+                'title' => '{type} למכירה {city_in}[ החל מ־{min_price}]',
+                'description' => '{count_text}: {type} {city_in}, {country}[, מחירים החל מ־{min_price}]. נדל"ן חדש מיזמים עם תמונות ותוכניות — {site}.',
             ],
         ],
         'developer' => [
@@ -160,6 +189,28 @@ return [
                 'title' => '{developer} — новостройки и цены[ от {min_price}]',
                 'description' => '{developer}: {count_text}[, {projects_text}][, цены от {min_price}]. Все объекты застройщика с фото, ценами и наличием — {site}.',
             ],
+            'he' => [
+                'title' => '{developer} — פרויקטים חדשים ומחירים[ החל מ־{min_price}]',
+                'description' => '{developer}: {count_text}[, {projects_text}][, מחירים החל מ־{min_price}]. כל הנכסים עם תמונות, מחירים וזמינות — {site}.',
+            ],
+        ],
+        'agency' => [
+            'en' => [
+                'title' => '{developer} — new-build projects {country_in}[ from {min_price}]',
+                'description' => '{developer}, real estate agency {country_in}: [{projects_text}, ]{count_text}[, prices from {min_price}]. Photos, prices and availability — {site}.',
+            ],
+            'uk' => [
+                'title' => '{developer} — новобудови {country_in}[ від {min_price}]',
+                'description' => '{developer}, агенція нерухомості {country_in}: [{projects_text}, ]{count_text}[, ціни від {min_price}]. Фото, ціни та наявність — {site}.',
+            ],
+            'ru' => [
+                'title' => '{developer} — новостройки {country_in}[ от {min_price}]',
+                'description' => '{developer}, агентство недвижимости {country_in}: [{projects_text}, ]{count_text}[, цены от {min_price}]. Фото, цены и наличие — {site}.',
+            ],
+            'he' => [
+                'title' => '{developer} — פרויקטים חדשים {country_in}[ החל מ־{min_price}]',
+                'description' => '{developer}, סוכנות נדל"ן {country_in}: [{projects_text}, ]{count_text}[, מחירים החל מ־{min_price}]. תמונות, מחירים וזמינות — {site}.',
+            ],
         ],
         'projects' => [
             'en' => [
@@ -173,6 +224,10 @@ return [
             'ru' => [
                 'title' => 'Жилые комплексы и проекты новостроек {country_in}',
                 'description' => '{projects_text} от застройщиков {country_in}: расположение, сроки сдачи, цены и свободные объекты — {site}.',
+            ],
+            'he' => [
+                'title' => 'פרויקטים חדשים {country_in}',
+                'description' => '{projects_text} של יזמים {country_in}: מיקום, מועדי מסירה, מחירים ויחידות זמינות — {site}.',
             ],
         ],
     ],

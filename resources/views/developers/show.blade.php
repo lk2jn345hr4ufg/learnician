@@ -1,14 +1,15 @@
 @extends('layouts.app')
 @section('title', $developer->name)
-@section('canonical', route('developer', $developer->slug))
+@section('canonical', $developer->url())
 @section('content')
 <div class="container-x pt-8">
-    @include('partials.breadcrumbs', ['items' => [__('site.nav.developers') => route('developers'), $developer->name => null]])
+    @include('partials.breadcrumbs', ['items' => [__($developer->isAgency() ? 'site.nav.agencies' : 'site.nav.developers') => route($developer->isAgency() ? 'agencies' : 'developers'), $developer->name => null]])
     <div class="card flex flex-col gap-6 p-6 sm:flex-row sm:items-center">
         <div class="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-sand-100 text-3xl font-extrabold text-sand-500">
             @if ($developer->logo)<img src="{{ $developer->logo }}" alt="{{ $developer->name }}" class="size-full object-contain p-2">@else{{ mb_substr($developer->name, 0, 1) }}@endif
         </div>
         <div class="flex-1">
+            @if ($developer->isAgency())<div class="text-xs font-bold tracking-wide text-sea-700 uppercase">{{ __('site.agency') }}</div>@endif
             <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">{{ $developer->name }}</h1>
             <div class="mt-2 flex flex-wrap gap-4 text-sm font-semibold">
                 @if ($developer->website)<a href="{{ $developer->website }}" target="_blank" rel="noopener nofollow" class="text-sea-700">{{ __('site.website') }} ↗</a>@endif

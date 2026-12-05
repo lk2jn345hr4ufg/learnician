@@ -2,7 +2,7 @@
 
 return [
     'tagline' => 'Каталог новобудов: :country',
-    'nav' => ['properties' => 'Нерухомість', 'projects' => 'Проєкти', 'developers' => 'Забудовники', 'blog' => 'Блог', 'business' => 'Бізнес', 'about' => 'Про нас', 'contact' => 'Контакти'],
+    'nav' => ['properties' => 'Нерухомість', 'projects' => 'Проєкти', 'developers' => 'Забудовники', 'agencies' => 'Агенції', 'blog' => 'Блог', 'business' => 'Бізнес', 'about' => 'Про нас', 'contact' => 'Контакти'],
     'hero_title' => 'Новобудови: :country — напряму від забудовників',
     'hero_text' => 'Кожен об\'єкт синхронізується із сайтом забудовника, тож ціни й наявність завжди актуальні.',
     'search' => 'Шукати', 'any' => 'Будь-яка', 'all_types' => 'Усі типи', 'all_cities' => 'Усі міста', 'all_developers' => 'Усі забудовники',
@@ -34,6 +34,8 @@ return [
     'home' => 'Головна', 'properties_in' => ':type — :city', 'by_type_city' => 'Пошук за типом і містом', 'type_in_cities' => ':type за містами', 'types_in_city' => 'Типи нерухомості: :city',
     'properties_all' => 'Нерухомість на продаж', 'website' => 'Сайт', 'phone' => 'Телефон',
     'footer_text' => 'Learnician — маркетплейс нерухомості в новобудовах.', 'rights' => 'Усі права захищено.',
+    'agencies_title' => 'Агенції нерухомості', 'agencies_in' => 'Агенції: :city', 'agency' => 'Агенція', 'agency_page' => 'Сторінка об\'єкта на сайті агенції',
+    'agencies_intro' => 'Агенції продають новобудови різних забудовників. Проєкти, які ми вже показуємо напряму від забудовника, тут не дублюються.',
     'meta' => [
         'in' => 'в :name', 'page' => 'сторінка :n',
         'bedrooms' => ':count спальня|:count спальні|:count спалень', 'properties' => ':count об\'єкт|:count об\'єкти|:count об\'єктів',

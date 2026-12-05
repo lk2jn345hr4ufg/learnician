@@ -25,22 +25,24 @@ Route::redirect('/users/sign_up', '/cyprus/en/articles/contact-us', 302);
 Route::redirect('/platform', '/en/articles/contact-us', 302);
 
 // Static pages keep the old /{locale}/articles/{slug} form.
-Route::get('/{locale}/articles/{slug}', [ContentController::class, 'page'])->where('locale', 'en|uk|ru')->name('page');
+Route::get('/{locale}/articles/{slug}', [ContentController::class, 'page'])->where('locale', 'en|uk|ru|he')->name('page');
 
 Route::prefix('{country}/{locale}')
-    ->where(['country' => '[a-z]{2,16}', 'locale' => 'en|uk|ru'])
+    ->where(['country' => '[a-z]{2,16}', 'locale' => 'en|uk|ru|he'])
     ->middleware(SetMarket::class)
     ->group(function () {
         Route::get('/', [CatalogController::class, 'home'])->name('home');
 
         Route::get('properties', [CatalogController::class, 'index'])->name('properties');
         Route::get('properties/developers/{developer}', [DeveloperController::class, 'show'])->name('developer');
+        Route::get('properties/agencies/{developer}', [DeveloperController::class, 'show'])->name('agency');
         Route::get('properties/{type}', [CatalogController::class, 'index'])->name('properties.type');
         Route::get('properties/{type}/{city}', [CatalogController::class, 'index'])->name('properties.type.city');
         Route::get('property/{property}', [CatalogController::class, 'show'])->where('property', '\d+.*')->name('property');
         Route::get('city/{city}', [CatalogController::class, 'city'])->name('city');
 
         Route::get('developers/{city?}', [DeveloperController::class, 'index'])->name('developers');
+        Route::get('agencies/{city?}', [DeveloperController::class, 'agencies'])->name('agencies');
         Route::get('projects', [ProjectController::class, 'index'])->name('projects');
         Route::get('project/{project}', [ProjectController::class, 'show'])->where('project', '\d+.*')->name('project');
 

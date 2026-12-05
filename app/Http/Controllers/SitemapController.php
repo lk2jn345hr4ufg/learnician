@@ -23,11 +23,12 @@ class SitemapController extends Controller
                     $urls[] = ["{$base}/properties", now()];
                     $urls[] = ["{$base}/projects", now()];
                     $urls[] = ["{$base}/developers", now()];
+                    $urls[] = ["{$base}/agencies", now()];
                     foreach (City::where('country_id', $c->id)->where('is_active', true)->get() as $city) {
                         $urls[] = ["{$base}/city/" . $city->slugFor($l), null];
                     }
                     foreach (Developer::where('country_id', $c->id)->where('is_active', true)->get() as $d) {
-                        $urls[] = ["{$base}/properties/developers/{$d->slug}", $d->updated_at];
+                        $urls[] = ["{$base}/properties/" . ($d->isAgency() ? 'agencies' : 'developers') . "/{$d->slug}", $d->updated_at];
                     }
                     Property::visible()->where('country_id', $c->id)->select('id', 'slug', 'updated_at')
                         ->chunk(1000, function ($chunk) use (&$urls, $base) {
