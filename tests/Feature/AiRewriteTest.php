@@ -207,4 +207,19 @@ class AiRewriteTest extends TestCase
         $this->artisan('descriptions:rewrite --developer=477-property-gallery --force --dry-run')
             ->expectsOutputToContain(($mine - 1) . ' listing(s) to rewrite')->assertSuccessful();
     }
+
+    public function test_queue_status_on_admin_page(): void
+    {
+        $this->actingAs(User::where('is_admin', true)->first());
+        $this->get('/admin/ai')->assertOk()->assertDontSee('listings waiting');
+
+        $q = app('queue')->connection('database');
+        $q->push(new \App\Jobs\RewriteListings(['project:1', 'property:2', 'property:3']));
+        $q->push(new \App\Jobs\RewriteListings(['property:4']));
+        $this->get('/admin/ai')->assertSee('listings waiting')->assertSee('4')->assertSee('2 jobs')->assertDontSee('cron isn');
+
+        // jobs older than 3 minutes and nothing processed → warning
+        \Illuminate\Support\Facades\DB::table('jobs')->update(['created_at' => now()->subMinutes(10)->timestamp]);
+        $this->get('/admin/ai')->assertSee('the cron isn', false)->assertSee('Process now');
+    }
 }

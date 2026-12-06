@@ -120,12 +120,74 @@ class PresetsTest extends TestCase
         $this->assertSame('Navie', $d['project']);
     }
 
-    public function test_domenica_price_range_in_k(): void
+    private function domenicaPage(): string
     {
-        $html = '<h1>La Bella</h1><ul><li>Status: <b>Sold Out</b></li><li>Price range: <b>€215k - €315k</b></li><li>Location: <b>Koloni, Yeroskipou</b></li></ul>';
-        $d = app(Extractor::class)->extract($html, 'https://www.domenicagroup.com/portfolio/la-bella', $this->source('760-domenica-group')->extraction);
-        $this->assertEquals(215000, $d['price']);
-        $this->assertSame('sold', $d['sale_status']);
+        $fact = fn ($k, $v) => "<div><dt>$k</dt><dd>$v</dd></div>";
+        $unit = fn ($name, $status, array $facts) => '<article class="studio-unit-card"><header><div><p class="studio-label">Residence</p><h3>' . $name . '</h3></div><span class="studio-unit-status">' . $status . '</span></header><dl class="studio-unit-facts">'
+            . implode('', array_map(fn ($f) => "<div><dt class=\"" . ($f[0] === 'Unit specification' ? 'sr-only' : '') . "\">{$f[0]}</dt><dd>{$f[1]}</dd></div>", $facts)) . '</dl></article>';
+        $img = fn ($h) => "https://www.domenicagroup.com/migrated-pages/$h.jpg";
+        $ld = json_encode(['@context' => 'https://schema.org', '@graph' => [
+            ['@type' => 'WebPage', 'name' => 'Lofos Heights', 'primaryImageOfPage' => ['@type' => 'ImageObject', 'url' => $img('cover1')]],
+            ['@type' => 'Organization', 'name' => 'Domenica Group'],
+            ['@type' => 'Place', 'name' => 'Lofos Heights', 'image' => [$img('g1'), $img('g2'), $img('g3')]],
+        ]], JSON_UNESCAPED_SLASHES);
+        $specs = [['Unit specification', '3+1 Bed'], ['Unit specification', '4 Bath + WC'], ['Cov. Area', '310 m2'], ['Unc. Area', '15 m2'], ['Total Area', '325 m2'], ['Plot Area', '635 m2'], ['Unit specification', 'Swimming pool']];
+
+        return '<html><head><title>Lofos Heights | Domenica Group</title><meta property="og:image" content="' . $img('cover1') . '">
+<script type="application/ld+json">' . $ld . '</script></head><body>
+<nav><a href="/portfolio">Portfolio</a><a href="/blog">Blog</a></nav>
+<div class="studio-project-layout"><div class="studio-project-main">
+<p class="studio-label">Villas</p><h1>Lofos Heights</h1><p>Tala, Pafos</p><p><span>€1,200mil - €1,250mil</span> <span>Price range</span></p>
+<section id="projects" class="studio-content-section"><h2>Overview</h2><p>The project</p>
+<p>Lofos Heights is a boutique collection of four detached villas on the hills of Tala, with open views to the sea and the Paphos coastline below.</p>
+<p>Each villa has a private swimming pool, landscaped garden and covered parking.</p></section>
+<section class="studio-content-section"><img src="' . $img('g1') . '"><img src="' . $img('g2') . '"></section>
+<section class="studio-content-section studio-section-availability"><div class="studio-availability"><div class="studio-unit-grid">'
+            . $unit('Villa 1', 'Reserved', $specs) . $unit('Villa 2', 'Available For Sale', $specs) . $unit('Villa 3', 'Sold', $specs) . '</div></div></section>
+<section class="studio-content-section studio-section-location"><h2>Location</h2><div class="studio-nearby"><dl class="studio-nearby-list">'
+            . '<div class="studio-nearby-place"><dt>City Center</dt><dd>11 km</dd></div><div class="studio-nearby-place"><dt>Sea / Beach</dt><dd>7 km</dd></div><div class="studio-nearby-place"><dt>Restaurants</dt><dd>500 m</dd></div>'
+            . '</dl></div></section></div>
+<aside class="studio-project-aside"><div class="studio-enquiry-card"><dl class="studio-facts">' . $fact('Status', 'For Sale') . $fact('Area', '240-325 Sq meters') . $fact('Location', 'Tala, Pafos') . $fact('Type', 'Villas') . '</dl>
+<details class="studio-more-details"><summary>Full project details</summary><dl class="studio-facts">' . $fact('VIllas', '4') . $fact('Construction Stage', 'Under Construction') . $fact('Villa Size', '240-325 Sq meters') . $fact('Price Range', '€1,200mil - €1,250mil') . '</dl></details></div></aside>
+</div><section class="studio-content-section"><h2>Other projects</h2><img src="/migrated-pages/other.jpg"></section></body></html>';
+    }
+
+    public function test_domenica_project_page(): void
+    {
+        $source = $this->source('760-domenica-group');
+        $url = 'https://www.domenicagroup.com/portfolio/lofos-heights';
+        $this->assertTrue(app(\App\Scraping\Discovery::class)->matches($url, $source->discovery));
+        $this->assertFalse(app(\App\Scraping\Discovery::class)->matches('https://www.domenicagroup.com/ru/portfolio/lofos-heights', $source->discovery));
+
+        $d = app(Extractor::class)->extract($this->domenicaPage(), $url, $source->extraction);
+
+        $this->assertSame('Lofos Heights', $d['title']);
+        $this->assertSame('Tala, Pafos', $d['city']);
+        $this->assertSame('Villas', $d['type']);
+        $this->assertEquals(1200000, $d['price']);                                    // "€1,200mil" = 1.2 million
+        $this->assertSame(4, $d['units_total']);                                      // "VIllas 4" (sic)
+        $this->assertSame('Under Construction', $d['construction_status']);
+        $this->assertSame('available', $d['sale_status']);
+        $this->assertStringContainsString('boutique collection of four detached villas', $d['description']);
+        $this->assertStringContainsString('private swimming pool', $d['description']);
+        $this->assertStringNotContainsString('The project', $d['description']);
+        $this->assertSame(['City Center', '11 km', 'Sea / Beach', '7 km', 'Restaurants', '500 m'], $d['nearby']);
+        $this->assertContains('https://www.domenicagroup.com/migrated-pages/g3.jpg', $d['images']);        // JSON-LD gallery
+        $this->assertContains('https://www.domenicagroup.com/migrated-pages/g1.jpg', $d['images']);
+
+        $this->assertCount(3, $d['units']);
+        $this->assertEquals(['unit' => 'Villa 1', 'bedrooms' => 3, 'bathrooms' => 4, 'area_covered' => 310, 'area_veranda' => 15, 'area_plot' => 635, 'sale_status' => 'reserved'], $d['units'][0]);
+        $this->assertSame('available', $d['units'][1]['sale_status']);
+        $this->assertSame('sold', $d['units'][2]['sale_status']);
+
+        $run = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
+        $project = app(\App\Scraping\Applier::class)->approve(app(\App\Scraping\ScrapeRunner::class)->store($source, $run, $url, $d))->fresh();
+        $this->assertSame('tala', $project->city->slug['en']);
+        $this->assertSame('new-build-villas', $project->type->slug['en']);
+        $this->assertSame('in_progress', $project->construction_status);
+        $this->assertSame(4, $project->units_total);
+        $this->assertSame(3, $project->properties()->count());
+        $this->assertSame([['name' => 'City Center', 'distance' => '11 km'], ['name' => 'Sea / Beach', 'distance' => '7 km'], ['name' => 'Restaurants', 'distance' => '500 m']], $project->nearby);
     }
 
     public function test_price_parsing(): void
@@ -135,6 +197,9 @@ class PresetsTest extends TestCase
         $this->assertEquals(635000, Normalizer::price('€ 635000 PLUS VAT'));
         $this->assertNull(Normalizer::price('Price on call'));
         $this->assertNull(Normalizer::price('-'));
+        $this->assertEquals(1200000, Normalizer::price('€1,200mil - €1,250mil'));
+        $this->assertEquals(180000, Normalizer::price('€180k - €400k'));
+        $this->assertEquals(2500000, Normalizer::price('€2.5 mil'));
     }
 
     public function test_full_size_images(): void

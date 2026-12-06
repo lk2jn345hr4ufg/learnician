@@ -375,6 +375,10 @@ class Extractor
                 $f = new Crawler($f, $c->getUri());
                 $label = ($l = Selector::filter($f, $rule['label'] ?? '*:first-child'))->count() ? mb_strtolower($text($l->first())) : '';
                 $value = ($v = Selector::filter($f, $rule['value'] ?? '*:last-child'))->count() ? $text($v->first()) : '';
+                // "Unit specification: 3 Bed" — a label that says nothing: read the value instead ("3 bed")
+                if (in_array($label, array_map('mb_strtolower', (array) ($rule['generic'] ?? [])), true)) {
+                    $label = mb_strtolower($value);
+                }
                 if ($label === '' || $value === '' || preg_match('/per\s*m|за\s*м|\/\s*m|pdf|plan|схема/u', $label)) {
                     continue;
                 }
@@ -384,7 +388,7 @@ class Extractor
                             continue;
                         }
                         $val = match ($field) {
-                            'bedrooms', 'bathrooms' => preg_match('/studio/i', $value) ? 0 : (($n = Normalizer::number($value)) === null ? null : (int) $n),
+                            'bedrooms', 'bathrooms' => preg_match('/studio/i', $value) ? 0 : (preg_match('/\d+/', $value, $dm) ? (int) $dm[0] : null),   // "3+1 Bed" → 3
                             'floor' => self::floorNumber($value),
                             'price' => Normalizer::price($value),
                             'area_covered', 'area_veranda', 'area_plot' => Normalizer::number(preg_replace('/\s*m\s*2$|m²$/u', '', $value)),

@@ -90,6 +90,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('ai/one', [Admin\AiRewriteController::class, 'one'])->name('ai.one');
     Route::post('ai/settings', [Admin\AiRewriteController::class, 'settings'])->name('ai.settings');
     Route::post('ai/check', [Admin\AiRewriteController::class, 'check'])->name('ai.check');
+    Route::post('ai/work', [Admin\AiRewriteController::class, 'work'])->name('ai.work');
+    Route::post('ai/failed', [Admin\AiRewriteController::class, 'failed'])->name('ai.failed');
     Route::post('seo/meta/{type}', [Admin\MetaTemplateController::class, 'update'])->name('meta.update');
     Route::get('leads', [Admin\LeadController::class, 'index'])->name('leads');
     Route::post('leads/{lead}/toggle', [Admin\LeadController::class, 'toggle'])->name('leads.toggle');

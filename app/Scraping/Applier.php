@@ -355,11 +355,19 @@ class Applier
             }
             usort($candidates, fn ($a, $b) => mb_strlen($b[0]) <=> mb_strlen($a[0]));
             // The city field decides first (a district like "Pegeia" beats "Paphos" in the address), then address, then title.
+            // Within one text the name mentioned FIRST wins ("Tala, Pafos" → Tala), longer names on a tie.
             foreach ($haystacks as $haystack) {
+                $best = null;
                 foreach ($candidates as [$name, $id]) {
-                    if (preg_match('/(^|[^\pL])' . preg_quote($name, '/') . '([^\pL]|$)/u', $haystack)) {
-                        return $id;
+                    if (preg_match('/(^|[^\pL])' . preg_quote($name, '/') . '([^\pL]|$)/u', $haystack, $m, PREG_OFFSET_CAPTURE)) {
+                        $pos = $m[0][1] + strlen($m[1][0]);
+                        if ($best === null || $pos < $best[0]) {
+                            $best = [$pos, $id];
+                        }
                     }
+                }
+                if ($best) {
+                    return $best[1];
                 }
             }
         }

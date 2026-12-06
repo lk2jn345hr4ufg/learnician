@@ -52,9 +52,13 @@ class Normalizer
             return null;
         }
         $s = str_replace("\u{a0}", ' ', $s);
-        if (preg_match('/(\d[\d.,]*)\s*(k|m|mln|million|млн|тыс)\b/iu', $s, $m)) {
+        if (preg_match('/(\d[\d.,]*)\s*(k|m|mil|mln|million|млн|тыс)\b/iu', $s, $m)) {
             $n = self::number($m[1]);
             $mult = in_array(mb_strtolower($m[2]), ['k', 'тыс'], true) ? 1_000 : 1_000_000;
+            // "€1,200mil" = 1.2 million written with a decimal comma (nobody sells a flat for 1.2 billion)
+            if ($n !== null && $mult === 1_000_000 && $n >= 1000 && preg_match('/^\d{1,3}[.,]\d{3}$/', $m[1])) {
+                $n /= 1000;
+            }
 
             return $n === null ? null : $n * $mult;
         }

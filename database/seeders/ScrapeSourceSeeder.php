@@ -57,6 +57,9 @@ class ScrapeSourceSeeder extends Seeder
     private function presets(): array
     {
         $status = fn (array $labels) => ['label' => $labels, 'map' => self::SOLD_MAP, 'default' => 'available'];
+        // value of a <dt> in a fact list (case-insensitive): <dt>Price Range</dt><dd>€180k - €400k</dd>
+        $dlFact = fn (array $labels) => "xpath://dl[contains(@class,'studio-facts')]//dt[" . implode(' or ', array_map(
+            fn ($l) => "translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')='{$l}'", $labels)) . ']/following-sibling::dd[1]';
 
         return [
             // ───── Unit-level sites ─────
@@ -272,15 +275,30 @@ class ScrapeSourceSeeder extends Seeder
                 'default_city' => 'paphos-en',
                 'website' => 'https://www.domenicagroup.com',
                 'entity' => 'project',
-                'notes' => 'English portfolio pages only (other languages are /il/, /ru/… prefixes).',
+                'notes' => 'English portfolio pages (/portfolio/{slug}; other languages are /il/, /ru/… prefixes). Facts are <dl class="studio-facts"> dt/dd pairs in the side card ("Villas 12", "Price Range €1,200mil - €1,250mil"), distances in dl.studio-nearby-list, units are article.studio-unit-card (no unit prices, status per unit), gallery in the JSON-LD Place.',
                 'discovery' => ['type' => 'sitemap', 'url' => 'https://www.domenicagroup.com/sitemap.xml', 'include' => '#domenicagroup\.com/portfolio/[^/]+/?$#'],
                 'extraction' => [
                     'title' => 'h1',
-                    'price' => ['label' => ['Price range', 'Price'], 'strict' => true],
-                    'city' => ['label' => ['Location']],
-                    'type' => ['label' => ['Type']],
-                    'sale_status' => $status(['Status']),
-                    'construction_status' => ['label' => ['Construction Stage']],
+                    'city' => ['selector' => $dlFact(['location']), 'strict' => true],
+                    'address' => ['selector' => $dlFact(['location']), 'strict' => true],
+                    'type' => ['selector' => $dlFact(['type']), 'strict' => true],
+                    'price' => ['selector' => $dlFact(['price range', 'home price range', 'villa price range', 'price']), 'type' => 'price', 'strict' => true],
+                    'units_total' => ['selector' => $dlFact(['homes', 'villas', 'apartments', 'townhouses', 'maisonettes', 'residences', 'units', 'houses']), 'type' => 'int', 'strict' => true],
+                    'construction_status' => ['selector' => $dlFact(['construction stage']), 'strict' => true],
+                    'sale_status' => ['selector' => $dlFact(['status']), 'map' => self::SOLD_MAP, 'default' => 'available'],
+                    'description' => ['selector' => "xpath://section[@id='projects']//p[string-length(normalize-space()) > 60]", 'type' => 'html', 'join' => true, 'strict' => true],
+                    // distance list: name, value, name, value …
+                    'nearby' => ['selector' => "xpath://dl[contains(@class,'studio-nearby-list')]//*[self::dt or self::dd]", 'multiple' => true, 'strict' => true],
+                    'units' => [
+                        'cards' => 'article.studio-unit-card', 'name' => 'h3', 'status' => '.studio-unit-status',
+                        'feature' => 'dl.studio-unit-facts > div', 'label' => 'dt', 'value' => 'dd',
+                        'generic' => ['Unit specification'],
+                        'columns' => [
+                            'area_veranda' => ['veranda', 'terrace', 'balcon', 'unc. area', 'uncovered'],
+                            'area_covered' => ['internal covered', 'covered', 'cov. area', 'cov area', 'internal', 'total area', 'area'],
+                        ],
+                    ],
+                    // images: the JSON-LD Place gallery is picked up automatically
                 ],
             ],
 

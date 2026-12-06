@@ -64,6 +64,46 @@
     document.getElementById('ai-model').addEventListener('change', e => document.getElementById('ai-custom').classList.toggle('hidden', e.target.value !== '_custom'));
 </script>
 
+@if ($queue['jobs'] || $queue['failed'])
+    <div class="card mb-4 p-5 {{ $queue['stalled'] ? 'border-amber-300 bg-amber-50' : '' }}">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="font-bold">Queue</h2>
+                @if ($queue['jobs'])
+                    <div class="mt-1 text-2xl font-extrabold">{{ $queue['listings'] }} <span class="text-base font-semibold text-slate-500">listings waiting ({{ $queue['jobs'] }} jobs{{ $queue['running'] ? ', ' . $queue['running'] . ' running now' : '' }})</span></div>
+                    <div class="text-sm text-slate-500">
+                        ≈ {{ max(1, (int) ceil($queue['listings'] / 5)) }} min left at ~5 per minute
+                        @if ($queue['last_activity']) · last rewrite {{ $queue['last_activity']->diffForHumans() }} @endif
+                    </div>
+                @endif
+                @if ($queue['stalled'])
+                    <p class="mt-2 text-sm font-semibold text-amber-800">
+                        Nothing is being processed — the cron isn't running the queue. Check that the hosting cron runs every minute:
+                        <code class="font-normal">cd ~/learnician && /usr/local/php84/bin/php artisan schedule:run</code>,
+                        or press "Process now".
+                    </p>
+                @endif
+                @if ($queue['failed'])
+                    <p class="mt-2 text-sm text-red-700">{{ $queue['failed'] }} failed job(s), {{ $queue['failed_listings'] }} listings. {{ \Illuminate\Support\Str::limit($queue['last_error'], 200) }}</p>
+                @endif
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @if ($queue['jobs'])
+                    <form method="post" action="{{ route('admin.ai.work') }}">@csrf<button class="btn-primary">Process now</button></form>
+                @endif
+                @if ($queue['failed'])
+                    <form method="post" action="{{ route('admin.ai.failed') }}">@csrf<button name="action" value="retry" class="btn-ghost">Retry failed</button></form>
+                    <form method="post" action="{{ route('admin.ai.failed') }}">@csrf<button name="action" value="clear" class="btn-ghost">Clear failed</button></form>
+                @endif
+            </div>
+        </div>
+        @if ($queue['jobs'])
+            <script>setTimeout(() => location.reload(), 20000);</script>
+            <p class="mt-2 text-xs text-slate-400">This page refreshes every 20 s while the queue is not empty.</p>
+        @endif
+    </div>
+@endif
+
 <div class="grid gap-4 md:grid-cols-3">
     @foreach (['project' => 'Projects', 'property' => 'Properties'] as $k => $label)
         <div class="card p-5">

@@ -50,6 +50,7 @@ class AiRewriteController extends Controller
             ])->get()->filter(fn ($d) => $d->projects_count + $d->properties_count > 0);
 
         return view('admin.ai.index', [
+            'queue' => $this->queueStatus(),
             'developers' => $developers,
             'keyFromEnv' => $key !== '' && Setting::get('ai.gemini.key') === null,
             'enabled' => $ai->enabled(), 'stats' => $stats, 'pending' => $pending, 'usage' => $usage, 'avgCost' => $avgCost,
@@ -170,5 +171,55 @@ class AiRewriteController extends Controller
         return back()->with(in_array($current, $models, true) ? 'ok' : 'error',
             'Key works. ' . count($models) . ' text models available.' . (in_array($current, $models, true) ? " Current model {$current} is available." : " Current model {$current} is NOT in the list — choose another one."))
             ->with('available_models', $models);
+    }
+
+    /** What is waiting in the database queue for rewriting, and whether the worker (cron) is alive. */
+    private function queueStatus(): array
+    {
+        $refs = fn ($payload) => rescue(fn () => count(unserialize(json_decode($payload, true)['data']['command'])->refs), 0, false);
+        $jobs = \Illuminate\Support\Facades\DB::table('jobs')->where('payload', 'like', '%RewriteListings%')->get(['payload', 'reserved_at', 'created_at']);
+        $failed = \Illuminate\Support\Facades\DB::table('failed_jobs')->where('payload', 'like', '%RewriteListings%')->latest('failed_at')->get(['uuid', 'exception', 'failed_at', 'payload']);
+        $oldest = $jobs->min('created_at');
+        $lastOk = AiRewrite::latest('id')->value('created_at');
+
+        return [
+            'jobs' => $jobs->count(),
+            'listings' => $jobs->sum(fn ($j) => $refs($j->payload)),
+            'running' => $jobs->whereNotNull('reserved_at')->count(),
+            'failed' => $failed->count(),
+            'failed_listings' => $failed->sum(fn ($j) => $refs($j->payload)),
+            'last_error' => $failed->first() ? \Illuminate\Support\Str::before($failed->first()->exception, "\n") : null,
+            'last_activity' => $lastOk ? \Illuminate\Support\Carbon::parse($lastOk) : null,
+            // waiting > 3 min and nothing processed for 3 min → the cron (queue worker) isn't running
+            'stalled' => $oldest && \Illuminate\Support\Carbon::createFromTimestamp($oldest)->lt(now()->subMinutes(3))
+                && (! $lastOk || \Illuminate\Support\Carbon::parse($lastOk)->lt(now()->subMinutes(3))),
+        ];
+    }
+
+    /** Process the queue right now (after the response), in case the cron is slow or missing. */
+    public function work()
+    {
+        dispatch(function () {
+            @set_time_limit(0);
+            \Illuminate\Support\Facades\Artisan::call('queue:work', ['--stop-when-empty' => true, '--max-time' => 240, '--tries' => 1]);
+        })->afterResponse();
+
+        return back()->with('ok', 'Processing the queue for up to 4 minutes in the background. Refresh to watch the progress.');
+    }
+
+    /** Failed rewrite jobs: retry or forget. */
+    public function failed(Request $request)
+    {
+        $uuids = \Illuminate\Support\Facades\DB::table('failed_jobs')->where('payload', 'like', '%RewriteListings%')->pluck('uuid');
+        if ($request->input('action') === 'retry') {
+            foreach ($uuids as $u) {
+                \Illuminate\Support\Facades\Artisan::call('queue:retry', ['id' => [$u]]);
+            }
+
+            return back()->with('ok', $uuids->count() . ' failed job(s) put back on the queue.');
+        }
+        \Illuminate\Support\Facades\DB::table('failed_jobs')->whereIn('uuid', $uuids)->delete();
+
+        return back()->with('ok', 'Failed jobs cleared.');
     }
 }
