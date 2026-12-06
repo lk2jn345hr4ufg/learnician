@@ -350,4 +350,28 @@ HTML;
         $proj->delete();
         $this->get("/cyprus/en/project/{$proj->id}-p")->assertStatus(301)->assertRedirect('/cyprus/en/city/limassol');
     }
+
+    public function test_stop_a_running_scrape(): void
+    {
+        $source = \App\Models\ScrapeSource::first();
+        $item = \App\Models\ScrapedItem::create(['scrape_source_id' => $source->id, 'url' => 'https://x.test/a', 'url_hash' => sha1('https://x.test/a'), 'state' => 'approved', 'data' => [], 'data_hash' => 'h']);
+        $run = $source->runs()->create(['status' => 'running', 'started_at' => now(), 'urls_found' => 10, 'pages_fetched' => 3]);
+
+        $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin)->get("/admin/runs/{$run->id}")->assertOk()->assertSee('■ Stop', false);
+        $this->post("/admin/runs/{$run->id}/stop")->assertRedirect();
+
+        $run->refresh();
+        $this->assertSame('cancelled', $run->status);
+        $this->assertStringContainsString('Stopped by', $run->log);
+        $this->assertSame('cancelled', $source->fresh()->last_status);
+
+        // queued pages of the stopped run do nothing; the "finish" step doesn't mark anything missing
+        \Illuminate\Support\Facades\Http::fake();
+        app(\App\Scraping\ScrapeRunner::class)->processUrls($run, ['https://x.test/b']);
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+        (new \App\Jobs\FinishScrapeRun($run->id))->handle(app(\App\Scraping\ScrapeRunner::class));
+        $this->assertSame(0, $item->fresh()->missing_count);
+        $this->assertSame('cancelled', $run->fresh()->status);
+    }
 }

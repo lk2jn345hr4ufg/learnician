@@ -174,6 +174,13 @@ class SourceController extends Controller
         return back()->with('ok', 'Started. Refresh this page in a minute to see the run below — big sites take several minutes (1.5 s per page).');
     }
 
+    public function stop(ScrapeRun $run, \App\Scraping\ScrapeRunner $runner)
+    {
+        $runner->cancel($run, auth()->user()?->email ?? 'admin');
+
+        return back()->with('ok', "Run #{$run->id} stopped. The page being fetched right now still finishes.");
+    }
+
     public function runLog(ScrapeRun $run)
     {
         return view('admin.sources.run', ['run' => $run->load('source')]);

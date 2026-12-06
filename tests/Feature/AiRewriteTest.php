@@ -222,4 +222,27 @@ class AiRewriteTest extends TestCase
         \Illuminate\Support\Facades\DB::table('jobs')->update(['created_at' => now()->subMinutes(10)->timestamp]);
         $this->get('/admin/ai')->assertSee('the cron isn', false)->assertSee('Process now');
     }
+
+    public function test_stop_the_rewrite_queue(): void
+    {
+        $sent = 0;
+        $this->fakeGemini(function () use (&$sent) { $sent++; });
+        $this->actingAs(User::where('is_admin', true)->first());
+        $q = app('queue')->connection('database');
+        $q->push(new \App\Jobs\RewriteListings(['project:1', 'property:2']));
+        $running = new \App\Jobs\RewriteListings(['project:1']);            // imagine this one is being worked on
+
+        $this->get('/admin/ai')->assertSee('■ Stop', false);
+        $this->post('/admin/ai/stop')->assertRedirect()->assertSessionHas('ok');
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('jobs')->count());
+
+        $running->handle(app(DescriptionRewriter::class));                    // queued before "Stop" → does nothing
+        $this->assertSame(0, $sent);
+
+        $this->travel(2)->seconds();
+        $later = new \App\Jobs\RewriteListings(['project:1']);              // queued after → works normally
+        Project::find(1)->update(['description' => ['en' => str_repeat('A new text about the project and its gardens. ', 3)]]);
+        $later->handle(app(DescriptionRewriter::class));
+        $this->assertSame(1, $sent);
+    }
 }

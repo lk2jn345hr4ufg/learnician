@@ -64,11 +64,14 @@
     document.getElementById('ai-model').addEventListener('change', e => document.getElementById('ai-custom').classList.toggle('hidden', e.target.value !== '_custom'));
 </script>
 
-@if ($queue['jobs'] || $queue['failed'])
+@if ($queue['jobs'] || $queue['failed'] || $queue['batch_running'])
     <div class="card mb-4 p-5 {{ $queue['stalled'] ? 'border-amber-300 bg-amber-50' : '' }}">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="font-bold">Queue</h2>
+                @if ($queue['batch_running'] && ! $queue['jobs'])
+                    <div class="mt-1 text-sm font-semibold text-slate-700">A "Run now" batch is being processed…</div>
+                @endif
                 @if ($queue['jobs'])
                     <div class="mt-1 text-2xl font-extrabold">{{ $queue['listings'] }} <span class="text-base font-semibold text-slate-500">listings waiting ({{ $queue['jobs'] }} jobs{{ $queue['running'] ? ', ' . $queue['running'] . ' running now' : '' }})</span></div>
                     <div class="text-sm text-slate-500">
@@ -91,13 +94,16 @@
                 @if ($queue['jobs'])
                     <form method="post" action="{{ route('admin.ai.work') }}">@csrf<button class="btn-primary">Process now</button></form>
                 @endif
+                @if ($queue['jobs'] || $queue['batch_running'])
+                    <form method="post" action="{{ route('admin.ai.stop') }}">@csrf<button class="btn-danger">■ Stop</button></form>
+                @endif
                 @if ($queue['failed'])
                     <form method="post" action="{{ route('admin.ai.failed') }}">@csrf<button name="action" value="retry" class="btn-ghost">Retry failed</button></form>
                     <form method="post" action="{{ route('admin.ai.failed') }}">@csrf<button name="action" value="clear" class="btn-ghost">Clear failed</button></form>
                 @endif
             </div>
         </div>
-        @if ($queue['jobs'])
+        @if ($queue['jobs'] || $queue['batch_running'])
             <script>setTimeout(() => location.reload(), 20000);</script>
             <p class="mt-2 text-xs text-slate-400">This page refreshes every 20 s while the queue is not empty.</p>
         @endif

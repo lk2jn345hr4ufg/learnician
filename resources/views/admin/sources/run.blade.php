@@ -1,6 +1,11 @@
 @extends('admin.layout')
 @section('title', 'Run #' . $run->id . ' — ' . $run->source->name)
-@section('actions')<a href="{{ route('admin.sources.show', $run->source) }}" class="btn-ghost py-1.5">← Source</a>@endsection
+@section('actions')
+    @if ($run->status === 'running')
+        <form method="post" action="{{ route('admin.runs.stop', $run) }}" class="inline">@csrf<button class="btn-danger py-1.5">■ Stop</button></form>
+    @endif
+    <a href="{{ route('admin.sources.show', $run->source) }}" class="btn-ghost py-1.5">← Source</a>
+@endsection
 @section('content')
 <div class="mb-4 flex flex-wrap gap-2 text-xs">
     <span class="tag tag-{{ $run->status }}">{{ $run->status }}</span>

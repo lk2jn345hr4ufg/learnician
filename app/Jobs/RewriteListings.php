@@ -18,11 +18,27 @@ class RewriteListings implements ShouldQueue
     public int $timeout = 600;
     public int $tries = 1;
 
-    public function __construct(public array $refs) {}
+    public int $queuedAt;
+
+    public function __construct(public array $refs)
+    {
+        $this->queuedAt = now()->timestamp;
+    }
+
+    /** "Stop" in the admin sets this timestamp; jobs queued before it skip the rest of their work. */
+    public const STOP_KEY = 'ai.rewrite.stopped_at';
+
+    public static function stoppedSince(int $since): bool
+    {
+        return (int) \Illuminate\Support\Facades\Cache::get(self::STOP_KEY, 0) >= $since;
+    }
 
     public function handle(DescriptionRewriter $ai): void
     {
         foreach ($this->refs as $ref) {
+            if (self::stoppedSince($this->queuedAt)) {
+                return;
+            }
             [$type, $id] = explode(':', $ref, 2);
             $m = ($type === 'project' ? Project::class : Property::class)::find($id);
             if ($m && ! $m->ai_locked) {

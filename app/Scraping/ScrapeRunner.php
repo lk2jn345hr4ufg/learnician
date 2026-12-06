@@ -58,6 +58,9 @@ class ScrapeRunner
             foreach (array_chunk($run->getAttribute('_urls'), self::CHUNK) as $chunk) {
                 $this->processUrls($run, $chunk);
                 $progress && $progress($run->fresh());
+                if (self::isCancelled($run)) {
+                    return $run->fresh();          // stopped from the admin: no "missing" bookkeeping for a partial run
+                }
             }
             $this->finish($run);
         }
@@ -103,6 +106,9 @@ class ScrapeRunner
     {
         $source = $run->source;
         foreach ($urls as $url) {
+            if (self::isCancelled($run)) {
+                return;
+            }
             try {
                 $page = $this->fetcher->get($url);
                 $data = $this->extractor->extract($page['body'], $url, $source->extraction ?? []);
@@ -204,6 +210,36 @@ class ScrapeRunner
         $s = preg_replace('/\b(the|homes?|residences?|residential|villas?|village|resort|project|complex|apartments?|by\s+\w+)\b/u', ' ', $s);
 
         return preg_replace('/[^a-z0-9]+/', '', $s);
+    }
+
+    /** Stopped from the admin? (checked between pages; cheap single-column query) */
+    public static function isCancelled(ScrapeRun $run): bool
+    {
+        return ScrapeRun::whereKey($run->id)->value('status') === 'cancelled';
+    }
+
+    /**
+     * Stop a running scrape: queued pages are dropped, the page being fetched finishes, nothing is marked missing
+     * (a partial run must never take listings off the site).
+     */
+    public function cancel(ScrapeRun $run, string $by = 'admin'): void
+    {
+        if ($run->status !== 'running') {
+            return;
+        }
+        $run->update(['status' => 'cancelled', 'finished_at' => now()]);
+        $this->appendLog($run, "Stopped by {$by} after {$run->pages_fetched} of {$run->urls_found} pages. Nothing was marked as missing.");
+        $run->source?->update(['last_status' => 'cancelled']);
+
+        // queued pages of this run: cancel the batch (its jobs return immediately)
+        try {
+            $batchId = \Illuminate\Support\Facades\DB::table('job_batches')->where('name', "scrape:{$run->scrape_source_id}:{$run->id}")->value('id');
+            if ($batchId && ($batch = Bus::findBatch($batchId))) {
+                $batch->cancel();
+            }
+        } catch (\Throwable) {
+            // no batches table (sync runs) — the status check is enough
+        }
     }
 
     public function finish(ScrapeRun $run): void

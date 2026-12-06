@@ -57,7 +57,12 @@ class RewriteDescriptions extends Command
         }
 
         $ok = $fail = $in = $out = 0;
+        $startedAt = now()->timestamp;
         foreach ($items as $m) {
+            if (\App\Jobs\RewriteListings::stoppedSince($startedAt)) {
+                $this->warn('Stopped from the admin.');
+                break;
+            }
             $r = $ai->rewrite($m);
             $label = $m->getMorphClass() . ':' . $m->id;
             if ($r['ok']) {

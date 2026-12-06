@@ -77,6 +77,7 @@ class AiRewriteController extends Controller
                 . '. They are processed by the cron in the background, ~5 per minute — watch the log below.');
         }
 
+        \Illuminate\Support\Facades\Cache::put('ai.rewrite.batch_started', now()->timestamp, now()->addMinutes(30));
         RunRewriteNow::dispatchAfterResponse($type);
 
         return back()->with('ok', 'Started a batch of up to ' . config('ai.batch') . ' listings. Refresh in a minute or two to see the log.');
@@ -190,6 +191,9 @@ class AiRewriteController extends Controller
             'failed_listings' => $failed->sum(fn ($j) => $refs($j->payload)),
             'last_error' => $failed->first() ? \Illuminate\Support\Str::before($failed->first()->exception, "\n") : null,
             'last_activity' => $lastOk ? \Illuminate\Support\Carbon::parse($lastOk) : null,
+            // a "Run now" batch started in the last 30 min and not stopped since, with activity in the last 2 min
+            'batch_running' => ($b = \Illuminate\Support\Facades\Cache::get('ai.rewrite.batch_started')) && ! \App\Jobs\RewriteListings::stoppedSince($b)
+                && $lastOk && \Illuminate\Support\Carbon::parse($lastOk)->gt(now()->subMinutes(2)),
             // waiting > 3 min and nothing processed for 3 min → the cron (queue worker) isn't running
             'stalled' => $oldest && \Illuminate\Support\Carbon::createFromTimestamp($oldest)->lt(now()->subMinutes(3))
                 && (! $lastOk || \Illuminate\Support\Carbon::parse($lastOk)->lt(now()->subMinutes(3))),
@@ -205,6 +209,18 @@ class AiRewriteController extends Controller
         })->afterResponse();
 
         return back()->with('ok', 'Processing the queue for up to 4 minutes in the background. Refresh to watch the progress.');
+    }
+
+    /** Stop everything: drop waiting jobs, and tell running ones (queue or "Run now" batch) to stop after the current listing. */
+    public function stop()
+    {
+        \Illuminate\Support\Facades\Cache::forever(\App\Jobs\RewriteListings::STOP_KEY, now()->timestamp);
+        $jobs = \Illuminate\Support\Facades\DB::table('jobs')->where('payload', 'like', '%RewriteListings%')->whereNull('reserved_at');
+        $refs = fn ($payload) => rescue(fn () => count(unserialize(json_decode($payload, true)['data']['command'])->refs), 0, false);
+        $dropped = (clone $jobs)->get(['payload'])->sum(fn ($j) => $refs($j->payload));
+        $jobs->delete();
+
+        return back()->with('ok', "Stopped. {$dropped} waiting listing(s) removed from the queue; a listing being rewritten right now still finishes (a few seconds).");
     }
 
     /** Failed rewrite jobs: retry or forget. */

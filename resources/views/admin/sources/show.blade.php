@@ -67,7 +67,12 @@
         @forelse ($runs as $r)
             <tr>
                 <td><a href="{{ route('admin.runs.show', $r) }}" class="font-semibold text-sea-700">{{ $r->started_at?->format('d.m.Y H:i') }}</a></td>
-                <td><span class="tag tag-{{ $r->status }}">{{ $r->status }}</span></td>
+                <td>
+                    <span class="tag tag-{{ $r->status }}">{{ $r->status }}</span>
+                    @if ($r->status === 'running')
+                        <form method="post" action="{{ route('admin.runs.stop', $r) }}" class="inline">@csrf<button class="ms-1 text-xs font-semibold text-red-600 hover:underline">stop</button></form>
+                    @endif
+                </td>
                 <td>{{ $r->urls_found }}</td><td>{{ $r->pages_fetched }}</td><td>{{ $r->items_new }}</td><td>{{ $r->items_updated }}</td><td>{{ $r->items_missing }}</td><td>{{ $r->items_deactivated }}</td>
                 <td class="{{ $r->errors_count ? 'font-semibold text-rose-700' : '' }}">{{ $r->errors_count }}</td>
             </tr>

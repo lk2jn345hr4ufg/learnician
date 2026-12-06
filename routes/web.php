@@ -72,6 +72,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('sources/{source}/test', [Admin\SourceController::class, 'test'])->name('sources.test');
     Route::post('sources/{source}/run', [Admin\SourceController::class, 'run'])->name('sources.run');
     Route::get('runs/{run}', [Admin\SourceController::class, 'runLog'])->name('runs.show');
+    Route::post('runs/{run}/stop', [Admin\SourceController::class, 'stop'])->name('runs.stop');
 
     Route::resource('properties', Admin\PropertyController::class)->except(['show']);
     Route::resource('projects', Admin\ProjectController::class)->except(['show']);
@@ -91,6 +92,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('ai/settings', [Admin\AiRewriteController::class, 'settings'])->name('ai.settings');
     Route::post('ai/check', [Admin\AiRewriteController::class, 'check'])->name('ai.check');
     Route::post('ai/work', [Admin\AiRewriteController::class, 'work'])->name('ai.work');
+    Route::post('ai/stop', [Admin\AiRewriteController::class, 'stop'])->name('ai.stop');
     Route::post('ai/failed', [Admin\AiRewriteController::class, 'failed'])->name('ai.failed');
     Route::post('seo/meta/{type}', [Admin\MetaTemplateController::class, 'update'])->name('meta.update');
     Route::get('leads', [Admin\LeadController::class, 'index'])->name('leads');
