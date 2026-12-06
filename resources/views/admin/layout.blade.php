@@ -11,6 +11,7 @@
         'Catalog' => [
             ['admin.properties.index', 'Properties', null],
             ['admin.projects.index', 'Projects', null],
+            ['admin.ai.index', 'AI descriptions', null],
             ['admin.developers.index', 'Developers', null],
             ['admin.cities.index', 'Cities', null],
         ],
@@ -59,6 +60,7 @@
         </header>
         <main class="p-6">
             @if (session('ok'))<div class="mb-4 rounded-lg bg-emerald-50 px-4 py-2.5 font-semibold text-emerald-800">{{ session('ok') }}</div>@endif
+            @if (session('error'))<div class="mb-4 rounded-lg bg-red-50 px-4 py-2.5 font-semibold text-red-800">{{ session('error') }}</div>@endif
             @if ($errors->any())<div class="mb-4 rounded-lg bg-rose-50 px-4 py-2.5 text-rose-800">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
             @yield('content')
         </main>

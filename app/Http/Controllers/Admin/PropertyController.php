@@ -85,6 +85,8 @@ class PropertyController extends CrudController
             ['name' => 'description', 'type' => 'tr_textarea', 'label' => 'Description (HTML allowed)'],
             ['name' => 'source_url', 'label' => 'Developer page URL', 'rules' => 'nullable|url|max:1024'],
             ['name' => 'is_featured', 'type' => 'checkbox', 'label' => 'Featured'],
+            ['name' => 'description_ai', 'type' => 'tr_textarea', 'label' => 'AI description (shown on the site instead of the original)', 'help' => 'Written by Gemini from the original above (AI → Rewrite). Edit freely, then tick "Locked" so it is never overwritten.'],
+            ['name' => 'ai_locked', 'type' => 'checkbox', 'label' => 'Locked: keep this AI description even if the original changes'],
             ['name' => 'meta_title', 'type' => 'tr', 'label' => 'SEO: meta title (optional)', 'help' => 'Empty = generated from the template in SEO → Meta tags. Placeholders like {price} work here too.'],
             ['name' => 'meta_description', 'type' => 'tr_textarea', 'label' => 'SEO: meta description (optional)'],
         ];

@@ -67,6 +67,8 @@ Artisan::command('listings:delete-gone', function (\App\Scraping\Applier $applie
 })->purpose('Delete listings that vanished from developer sites (301 to developer)');
 
 Schedule::command('scrape:due')->hourly()->withoutOverlapping();
+// AI rewrite of new/changed descriptions (AI_REWRITE_AUTO=true in .env)
+Schedule::command('descriptions:rewrite')->hourlyAt(30)->withoutOverlapping(120)->when(fn () => config('ai.auto') && config('ai.gemini.key'));
 
 // Shared hosting has no supervisor: drain the queue for ~55s each minute.
 Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=2 --sleep=1')

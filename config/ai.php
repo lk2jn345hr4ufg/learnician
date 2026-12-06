@@ -1,0 +1,28 @@
+<?php
+
+/*
+ * AI rewriting of listing descriptions (App\Support\DescriptionRewriter) via the Gemini API.
+ * Key: https://aistudio.google.com/apikey → GEMINI_API_KEY in .env.
+ */
+return [
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        // Cheapest current text model (Dec 2026: $0.10 in / $0.40 out per 1M tokens). Change in .env if Google retires it.
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash-lite'),
+        'endpoint' => env('GEMINI_ENDPOINT', 'https://generativelanguage.googleapis.com/v1beta'),
+        'temperature' => (float) env('GEMINI_TEMPERATURE', 0.7),
+        'timeout' => 90,
+        // for the cost estimate in the admin (USD per 1M tokens)
+        'price_input' => (float) env('GEMINI_PRICE_INPUT', 0.10),
+        'price_output' => (float) env('GEMINI_PRICE_OUTPUT', 0.40),
+    ],
+
+    // Rewrite new/changed descriptions automatically every hour (needs the cron).
+    'auto' => (bool) env('AI_REWRITE_AUTO', false),
+    // Listings per hourly batch / per "Run now" click.
+    'batch' => (int) env('AI_REWRITE_BATCH', 50),
+    // Originals shorter than this are left as they are.
+    'min_chars' => 80,
+    // Only published listings are rewritten (no money spent on drafts / moderation).
+    'only_published' => true,
+];

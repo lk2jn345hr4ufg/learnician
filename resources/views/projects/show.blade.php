@@ -40,7 +40,7 @@
                 </dl>
             @endif
 
-            @if ($d = $p->tr('description'))
+            @if ($d = $p->descriptionHtml())
                 <h2 class="mt-8 text-xl font-bold text-slate-900">{{ __('site.description') }}</h2>
                 <div class="prose-lite mt-3 text-slate-700">{!! $d !!}</div>
             @endif

@@ -1,0 +1,100 @@
+@extends('admin.layout')
+@section('title', 'AI descriptions')
+@section('content')
+@if (! $enabled)
+    <div class="card mb-4 border-amber-200 bg-amber-50 p-4 text-amber-900">
+        <b>Gemini is not connected.</b> Get a key at <a href="https://aistudio.google.com/apikey" target="_blank" class="underline">aistudio.google.com/apikey</a>,
+        add <code>GEMINI_API_KEY=…</code> to <code>.env</code> on the server and run <code>php artisan config:cache</code>.
+    </div>
+@endif
+
+<div class="grid gap-4 md:grid-cols-3">
+    @foreach (['project' => 'Projects', 'property' => 'Properties'] as $k => $label)
+        <div class="card p-5">
+            <div class="text-xs font-semibold text-slate-500 uppercase">{{ $label }} with a description</div>
+            <div class="mt-1 text-2xl font-extrabold">{{ $stats[$k]['rewritten'] }} <span class="text-base font-semibold text-slate-400">/ {{ $stats[$k]['total'] }} rewritten</span></div>
+            <div class="mt-1 text-sm text-slate-500">
+                Waiting: <b>{{ $pending[$k] ?? 0 }}</b>
+                @if ($stats[$k]['locked'])
+                    · locked by hand: {{ $stats[$k]['locked'] }}
+                @endif
+            </div>
+        </div>
+    @endforeach
+    <div class="card p-5">
+        <div class="text-xs font-semibold text-slate-500 uppercase">Last 30 days · {{ config('ai.gemini.model') }}</div>
+        <div class="mt-1 text-2xl font-extrabold">${{ number_format($usage['cost'], 4) }}</div>
+        <div class="mt-1 text-sm text-slate-500">
+            {{ $usage['calls'] }} calls
+            @if ($usage['errors'])
+                , <span class="text-red-600">{{ $usage['errors'] }} errors</span>
+            @endif
+            · {{ number_format($usage['in']) }} + {{ number_format($usage['out']) }} tokens
+            @if ($avgCost)
+                <br>≈ ${{ number_format($avgCost, 5) }} per listing
+            @endif
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 grid gap-4 md:grid-cols-2">
+    <form method="post" action="{{ route('admin.ai.run') }}" class="card p-5">
+        @csrf
+        <h2 class="font-bold">Rewrite a batch</h2>
+        <p class="mt-1 text-sm text-slate-500">
+            Up to {{ config('ai.batch') }} published listings whose original is new or has changed — projects first.
+            Units of a project use the project's text, so they cost nothing.
+            Automatic hourly runs: <b>{{ config('ai.auto') ? 'on' : 'off' }}</b> (<code>AI_REWRITE_AUTO=true</code> in .env).
+        </p>
+        <div class="mt-3 flex gap-2">
+            <select name="type" class="input w-auto"><option value="all">Projects + properties</option><option value="project">Projects</option><option value="property">Properties</option></select>
+            <button class="btn-primary" @disabled(! $enabled)>Run now</button>
+        </div>
+    </form>
+    <form method="post" action="{{ route('admin.ai.one') }}" class="card p-5">
+        @csrf
+        <h2 class="font-bold">Try one listing</h2>
+        <p class="mt-1 text-sm text-slate-500">Site or admin URL of a property/project, or <code>project:12</code>. Rewrites it now, even if it was done before.</p>
+        <div class="mt-3 flex gap-2">
+            <input name="ref" value="{{ old('ref') }}" class="input" placeholder="https://learnician.com/cyprus/en/project/12-…">
+            <button class="btn-primary" @disabled(! $enabled)>Rewrite</button>
+        </div>
+        @error('ref')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror
+    </form>
+</div>
+
+@if ($pv = session('preview'))
+    <div class="card mt-4 p-5">
+        <h2 class="font-bold">Result</h2>
+        <div class="mt-3 grid gap-4 lg:grid-cols-2">
+            <div><div class="mb-1 text-xs font-semibold text-slate-500 uppercase">Original</div><div class="prose-lite max-h-96 overflow-auto rounded-lg bg-slate-50 p-3 text-sm">{!! \App\Support\HtmlSanitizer::clean($pv['original']) !!}</div></div>
+            @foreach ($pv['texts'] as $l => $t)
+                <div @if ($l === 'he') dir="rtl" @endif><div class="mb-1 text-xs font-semibold text-slate-500 uppercase">{{ $l }}</div><div class="prose-lite max-h-96 overflow-auto rounded-lg bg-white p-3 text-sm ring-1 ring-slate-200">{!! $t !!}</div></div>
+            @endforeach
+        </div>
+    </div>
+@endif
+
+<div class="card mt-4 overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="bg-slate-50 text-left text-xs text-slate-500 uppercase"><tr><th class="px-4 py-2">When</th><th>Listing</th><th>Status</th><th>Tokens</th><th class="pr-4">Cost</th></tr></thead>
+        <tbody>
+        @forelse ($log as $r)
+            <tr class="border-t border-slate-100">
+                <td class="px-4 py-2 whitespace-nowrap text-slate-500">{{ $r->created_at?->diffForHumans() }}</td>
+                <td>
+                    @if ($r->subject)
+                        <a href="{{ route('admin.' . ($r->subject_type === 'project' ? 'projects' : 'properties') . '.edit', $r->subject_id) }}" class="font-semibold">{{ \Illuminate\Support\Str::limit($r->subject->tr('name') ?? $r->subject->tr('title'), 60) }}</a>
+                    @else <span class="muted">{{ $r->subject_type }}:{{ $r->subject_id }}</span> @endif
+                </td>
+                <td>@if ($r->status === 'ok')<span class="text-emerald-700">ok</span>@else<span class="text-red-600" title="{{ $r->error }}">error: {{ \Illuminate\Support\Str::limit($r->error, 70) }}</span>@endif</td>
+                <td class="whitespace-nowrap">{{ $r->input_tokens }} + {{ $r->output_tokens }}</td>
+                <td class="pr-4">${{ number_format($r->cost(), 5) }}</td>
+            </tr>
+        @empty
+            <tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Nothing rewritten yet.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</div>
+@endsection

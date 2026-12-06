@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Models\Concerns;
+
+use App\Models\AiRewrite;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+
+/**
+ * description      — original text from the developer (scraper keeps it up to date)
+ * description_ai   — our rewritten text per language; shown on the site when present
+ */
+trait HasAiDescription
+{
+    public function initializeHasAiDescription(): void
+    {
+        $this->mergeCasts(['description_ai' => 'array', 'ai_rewritten_at' => 'datetime', 'ai_locked' => 'boolean']);
+    }
+
+    public function aiRewrites(): MorphMany
+    {
+        return $this->morphMany(AiRewrite::class, 'subject');
+    }
+
+    /** Description for the page: rewritten text in this language → original. */
+    public function descriptionHtml(?string $locale = null): ?string
+    {
+        $locale ??= app()->getLocale();
+        $ai = $this->description_ai[$locale] ?? null;
+
+        return is_string($ai) && trim($ai) !== '' ? $ai : $this->tr('description', $locale);
+    }
+
+    /** The original the AI works from: the first language that has text. */
+    public function sourceDescription(): string
+    {
+        $all = (array) ($this->description ?? []);
+        foreach (['en', 'ru', 'uk', 'he'] as $l) {
+            if (! empty($all[$l]) && trim(strip_tags($all[$l])) !== '') {
+                return trim($all[$l]);
+            }
+        }
+
+        return trim((string) (collect($all)->first(fn ($v) => is_string($v) && trim(strip_tags($v)) !== '') ?? ''));
+    }
+
+    public function sourceHash(): string
+    {
+        return sha1(preg_replace('/\s+/u', ' ', trim(strip_tags($this->sourceDescription()))));
+    }
+
+    /** New or changed original, long enough, not hand-edited. */
+    public function needsRewrite(): bool
+    {
+        if ($this->ai_locked) {
+            return false;
+        }
+        if (mb_strlen(strip_tags($this->sourceDescription())) < config('ai.min_chars', 80)) {
+            return false;
+        }
+
+        return $this->ai_source_hash !== $this->sourceHash();
+    }
+}

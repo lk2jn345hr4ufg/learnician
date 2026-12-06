@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasAiDescription;
 use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\Listable;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 class Project extends Model
 {
-    use HasTranslations, Listable;
+    use HasTranslations, Listable, HasAiDescription;
 
     protected $guarded = [];
     protected array $translatable = ['name', 'description', 'meta_title', 'meta_description'];

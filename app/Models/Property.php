@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasAiDescription;
 use App\Models\Concerns\HasTranslations;
 use App\Models\Concerns\Listable;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,32 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 class Property extends Model
 {
     use HasTranslations, Listable;
+    use HasAiDescription {
+        descriptionHtml as ownDescriptionHtml;
+        needsRewrite as ownNeedsRewrite;
+    }
+
+    /** Units of a project usually carry the project's text: show the project's rewrite instead of paying twice. */
+    public function inheritsProjectDescription(): bool
+    {
+        return $this->project_id && $this->project && $this->project->sourceDescription() !== ''
+            && $this->sourceHash() === $this->project->sourceHash();
+    }
+
+    public function descriptionHtml(?string $locale = null): ?string
+    {
+        $locale ??= app()->getLocale();
+        if (empty($this->description_ai[$locale]) && $this->inheritsProjectDescription()) {
+            return $this->project->descriptionHtml($locale);
+        }
+
+        return $this->ownDescriptionHtml($locale);
+    }
+
+    public function needsRewrite(): bool
+    {
+        return ! $this->inheritsProjectDescription() && $this->ownNeedsRewrite();
+    }
 
     protected $guarded = [];
     protected array $translatable = ['title', 'description', 'meta_title', 'meta_description'];

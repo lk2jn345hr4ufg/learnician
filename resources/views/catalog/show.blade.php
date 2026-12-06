@@ -30,7 +30,7 @@
 @push('head')
 <script type="application/ld+json">{!! json_encode(array_filter([
     '@context' => 'https://schema.org', '@type' => 'Product', 'name' => $title,
-    'image' => array_slice($images, 0, 5), 'description' => strip_tags((string) $p->tr('description')),
+    'image' => array_slice($images, 0, 5), 'description' => strip_tags((string) $p->descriptionHtml()),
     'brand' => $p->developer ? ['@type' => 'Organization', 'name' => $p->developer->name] : null,
     'offers' => $p->price ? ['@type' => 'Offer', 'price' => (float) $p->price, 'priceCurrency' => $p->currency,
         'availability' => in_array($p->sale_status, ['sold', 'off_market']) ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock'] : null,
@@ -68,7 +68,7 @@
                 @for ($i = 0; $i < (3 - count($facts) % 3) % 3; $i++)<div class="hidden bg-white sm:block"></div>@endfor
             </dl>
 
-            @if ($desc = $p->tr('description'))
+            @if ($desc = $p->descriptionHtml())
                 <section class="mt-8">
                     <h2 class="text-xl font-bold text-slate-900">{{ __('site.description') }}</h2>
                     <div class="prose-lite mt-3 text-slate-700">{!! $desc !!}</div>

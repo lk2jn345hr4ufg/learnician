@@ -50,6 +50,18 @@
 - Оновлення сайту: локально `git push`, на сервері `cd ~/learnician && git pull && bash deploy.sh`
   (або cPanel → *Git Version Control* → *Manage* → *Pull or Deploy* → *Update from Remote*, потім *Deploy HEAD Commit*; лог — `storage/logs/deploy.log`).
 
+## AI-рерайт описів (Gemini)
+
+Описи об'єктів і проєктів, які приходять від забудовників, переписуються в унікальний текст усіма мовами ринку
+(Кіпр: en/uk/ru/he) моделлю `gemini-2.5-flash-lite` — один запит на об'єкт, ≈ $0.001.
+Оригінал лишається в `description` (його оновлює скрапер), рерайт — у `description_ai`, і саме він показується на сайті.
+Коли оригінал змінюється, об'єкт переписується знову; поставте «Locked» у формі об'єкта, щоб зберегти ручні правки.
+Юніти проєкту з тим самим описом показують рерайт проєкту (без окремих запитів).
+
+- `.env`: `GEMINI_API_KEY=…` (aistudio.google.com/apikey), `AI_REWRITE_AUTO=true` — щогодини до `AI_REWRITE_BATCH` об'єктів.
+- Адмінка → **AI descriptions**: статистика, вартість за 30 днів, «Run now», «Try one listing».
+- Консоль: `php artisan descriptions:rewrite [--type=project] [--limit=20] [--id=project:12] [--dry-run]`.
+
 ## Як працює скрапер
 
 ```
