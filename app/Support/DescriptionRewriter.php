@@ -20,13 +20,85 @@ class DescriptionRewriter
     /** Models that answered 404 in this process (not retried). */
     private array $dead = [];
 
+    /** Test hook: how to wait (sleep in production). */
+    public static $sleeper = null;
+
     private function call(string $model, array $payload): \Illuminate\Http\Client\Response
     {
-        return Http::timeout(config('ai.gemini.timeout', 90))
-            ->withHeaders(['x-goog-api-key' => config('ai.gemini.key')])
-            ->retry(3, 3000, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException
-                || in_array(optional($e->response ?? null)->status(), [429, 500, 502, 503, 504], true), throw: false)
-            ->post(rtrim(config('ai.gemini.endpoint'), '/') . "/models/{$model}:generateContent", $payload);
+        $url = rtrim(config('ai.gemini.endpoint'), '/') . "/models/{$model}:generateContent";
+        $attempts = max(1, (int) config('ai.gemini.retries', 4));
+
+        for ($i = 1; ; $i++) {
+            $this->throttle();
+            try {
+                $response = Http::timeout(config('ai.gemini.timeout', 90))
+                    ->withHeaders(['x-goog-api-key' => config('ai.gemini.key')])
+                    ->post($url, $payload);
+            } catch (\Illuminate\Http\Client\ConnectionException $e) {
+                if ($i >= $attempts) {
+                    throw $e;
+                }
+                $this->wait(5 * $i);
+                continue;
+            }
+
+            // 429 = too many requests (per-minute limit), 5xx = Google overloaded → wait and try again
+            if (! in_array($response->status(), [429, 500, 502, 503, 504], true) || $i >= $attempts || self::isDailyQuota($response)) {
+                return $response;
+            }
+            $this->wait(self::retryDelay($response) ?? min(60, 10 * 2 ** ($i - 1)));   // 10, 20, 40 s
+        }
+    }
+
+    /**
+     * Spread requests evenly: at most ai.gemini.rpm per minute across all workers
+     * (the free tier allows only a handful; paid keys much more).
+     */
+    private function throttle(): void
+    {
+        $rpm = max(1, (int) config('ai.gemini.rpm', 10));
+        $gap = 60 / $rpm;
+        $lock = \Illuminate\Support\Facades\Cache::lock('gemini.throttle', 10);
+        $wait = 0.0;
+        try {
+            $lock->block(10, function () use ($gap, &$wait) {
+                $now = microtime(true);
+                $next = (float) \Illuminate\Support\Facades\Cache::get('gemini.next_at', 0);
+                $at = max($now, $next);
+                \Illuminate\Support\Facades\Cache::put('gemini.next_at', $at + $gap, 600);
+                $wait = $at - $now;
+            });
+        } catch (\Throwable) {
+            // lock not available — go without throttling rather than fail
+        }
+        if ($wait > 0) {
+            $this->wait($wait);
+        }
+    }
+
+    private function wait(float $seconds): void
+    {
+        $seconds = min($seconds, 120);
+        self::$sleeper ? (self::$sleeper)($seconds) : usleep((int) ($seconds * 1_000_000));
+    }
+
+    /** Google's hint: RetryInfo "retryDelay": "37s" in the error details, or a Retry-After header. */
+    public static function retryDelay(\Illuminate\Http\Client\Response $r): ?float
+    {
+        foreach ((array) $r->json('error.details', []) as $d) {
+            if (isset($d['retryDelay']) && preg_match('/^([\d.]+)s$/', (string) $d['retryDelay'], $m)) {
+                return (float) $m[1] + 1;
+            }
+        }
+        $h = $r->header('Retry-After');
+
+        return is_numeric($h) ? (float) $h : null;
+    }
+
+    /** A daily quota (free tier "requests per day") — retrying today is pointless. */
+    public static function isDailyQuota(\Illuminate\Http\Client\Response $r): bool
+    {
+        return $r->status() === 429 && preg_match('/per ?day|PerDay|daily/i', (string) $r->body());
     }
 
     /** Save the working model (and its prices) as the admin setting. */
@@ -89,7 +161,8 @@ class DescriptionRewriter
             }
 
             if (! $response->successful()) {
-                throw new RuntimeException('Gemini HTTP ' . $response->status() . ': ' . mb_substr((string) ($response->json('error.message') ?? $response->body()), 0, 300));
+                $hint = $response->status() === 429 ? (self::isDailyQuota($response) ? ' [daily quota]' : ' [rate limit]') : '';
+                throw new RuntimeException('Gemini HTTP ' . $response->status() . $hint . ': ' . mb_substr((string) ($response->json('error.message') ?? $response->body()), 0, 300));
             }
 
             $usage = [(int) $response->json('usageMetadata.promptTokenCount', 0), (int) $response->json('usageMetadata.candidatesTokenCount', 0)];
@@ -238,7 +311,7 @@ TXT;
     }
 
     /**
-     * Put listings on the queue in jobs of 5 (≈30 s each, below the queue's 90 s retry_after; the cron's queue worker runs them; a web request can't run for an hour).
+     * Put listings on the queue in jobs of 5 (≈30–60 s each with throttling; queue retry_after is 900 s; the cron's queue worker runs them; a web request can't run for an hour).
      * @return int number of listings queued
      */
     public function queue(\Illuminate\Support\Collection $items): int

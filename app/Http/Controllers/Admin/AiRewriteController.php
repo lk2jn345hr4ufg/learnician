@@ -123,6 +123,7 @@ class AiRewriteController extends Controller
             'price_output' => 'nullable|numeric|min:0|max:100',
             'temperature' => 'required|numeric|min:0|max:2',
             'batch' => 'required|integer|min:1|max:500',
+            'rpm' => 'nullable|integer|min:1|max:2000',
             'auto' => 'nullable|boolean',
         ]);
 
@@ -142,6 +143,7 @@ class AiRewriteController extends Controller
         Setting::put('ai.gemini.price_output', (float) ($known['out'] ?? $data['price_output'] ?? 0));
         Setting::put('ai.gemini.temperature', (float) $data['temperature']);
         Setting::put('ai.batch', (int) $data['batch']);
+        Setting::put('ai.gemini.rpm', (int) ($data['rpm'] ?? config('ai.gemini.rpm')));
         Setting::put('ai.auto', $request->boolean('auto'));
 
         return redirect()->route('admin.ai.index')->with('ok', "Saved. Model: {$model}" . ($request->boolean('auto') ? ', automatic hourly rewrite on.' : '.'));

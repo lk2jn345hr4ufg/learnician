@@ -49,6 +49,14 @@ class RewriteListings implements ShouldQueue
 
                     return;
                 }
+                // still rate-limited after the retries: this listing and the rest go back on the queue for later
+                if (! $r['ok'] && str_contains($r['error'], 'HTTP 429')) {
+                    $rest = array_slice($this->refs, array_search($ref, $this->refs, true));
+                    $delay = str_contains($r['error'], 'daily quota') ? now()->addHours(2) : now()->addMinutes(3);
+                    self::dispatch($rest)->delay($delay);
+
+                    return;
+                }
             }
         }
     }

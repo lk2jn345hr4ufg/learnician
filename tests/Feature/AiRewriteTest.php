@@ -23,7 +23,12 @@ class AiRewriteTest extends TestCase
         $this->seed();
         $this->seed(DemoSeeder::class);
         config(['ai.gemini.key' => 'test-key']);
+        $this->waits = [];
+        DescriptionRewriter::$sleeper = function ($s) { $this->waits[] = $s; };   // no real sleeping in tests
+        \Illuminate\Support\Facades\Cache::forget('gemini.next_at');
     }
+
+    private array $waits = [];
 
     private function fakeGemini(?callable $inspect = null): void
     {
@@ -246,5 +251,52 @@ class AiRewriteTest extends TestCase
         Project::find(1)->update(['description' => ['en' => str_repeat('A new text about the project and its gardens. ', 3)]]);
         $later->handle(app(DescriptionRewriter::class));
         $this->assertSame(1, $sent);
+    }
+
+    public function test_rate_limits_are_retried_and_requests_spaced(): void
+    {
+        $project = Project::first();
+        $project->update(['description' => ['en' => str_repeat('Modern villas with gardens close to the beach. ', 3)]]);
+        $ok = fn ($request) => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode(array_fill_keys($request['generationConfig']['responseSchema']['required'], '<p>Text written after the rate limit has passed, about modern villas.</p>'))]]]]]]);
+        $n = 0;
+        Http::fake(['generativelanguage.googleapis.com/*' => function ($request) use (&$n, $ok) {
+            $n++;
+            if ($n === 1) {
+                return Http::response(['error' => ['code' => 429, 'message' => 'Resource exhausted', 'details' => [['@type' => 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay' => '7s']]]], 429);
+            }
+            if ($n === 2) {
+                return Http::response(['error' => ['code' => 429, 'message' => 'Too many requests']], 429);
+            }
+
+            return $ok($request);
+        }]);
+        config(['ai.gemini.rpm' => 30]);
+
+        $r = app(DescriptionRewriter::class)->rewrite($project);
+        $this->assertTrue($r['ok'], $r['error'] ?? '');
+        $this->assertSame(3, $n);
+        $this->assertContains(8.0, $this->waits);          // Google's "retry in 7s" (+1)
+        $this->assertContains(20.0, $this->waits);           // then exponential backoff
+        // requests are spaced 60/30 = 2 s apart
+        $this->assertNotEmpty(array_filter($this->waits, fn ($w) => $w > 1.5 && $w <= 2.0));
+    }
+
+    public function test_daily_quota_and_persistent_429_go_back_to_the_queue(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        Project::query()->update(['description' => ['en' => str_repeat('Apartments in a quiet area with a pool. ', 3)]]);
+        $calls = 0;
+        Http::fake(['generativelanguage.googleapis.com/*' => function () use (&$calls) {
+            $calls++;
+
+            return Http::response(['error' => ['code' => 429, 'message' => 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 0, GenerateRequestsPerDayPerProjectPerModel']], 429);
+        }]);
+
+        $ids = Project::limit(2)->pluck('id')->map(fn ($id) => "project:$id")->all();
+        (new \App\Jobs\RewriteListings($ids))->handle(app(DescriptionRewriter::class));
+
+        $this->assertSame(1, $calls);                                      // daily quota: no pointless retries
+        $this->assertStringContainsString('[daily quota]', AiRewrite::latest('id')->value('error'));
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\RewriteListings::class, fn ($job) => $job->refs === $ids && $job->delay !== null);
     }
 }

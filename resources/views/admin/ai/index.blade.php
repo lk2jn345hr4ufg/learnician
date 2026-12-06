@@ -41,7 +41,11 @@
                 <p class="mt-1 text-xs text-slate-500">Available with your key: {{ implode(', ', $available) }}</p>
             @endif
         </div>
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-3 gap-4">
+            <div>
+                <label class="label">Requests / minute</label>
+                <input name="rpm" type="number" min="1" max="2000" value="{{ old('rpm', config('ai.gemini.rpm')) }}" class="input" title="Free tier: 10 or less; paid keys: 60+">
+            </div>
             <div>
                 <label class="label">Batch size</label>
                 <input name="batch" type="number" min="1" max="500" value="{{ old('batch', config('ai.batch')) }}" class="input">

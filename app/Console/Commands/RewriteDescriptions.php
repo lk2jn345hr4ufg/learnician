@@ -73,6 +73,10 @@ class RewriteDescriptions extends Command
             } else {
                 $fail++;
                 $this->warn("  ✗ {$label}  {$r['error']}");
+                if (str_contains($r['error'], 'HTTP 429')) {
+                    $this->error('Gemini keeps saying "too many requests" — stopping this batch; the rest is picked up next time. Lower "Requests per minute" in the admin.');
+                    break;
+                }
                 if (str_contains($r['error'], 'HTTP 4') && ! str_contains($r['error'], 'HTTP 429')) {
                     $this->error('Stopping: the API rejects the requests (key/model?).');
                     break;
