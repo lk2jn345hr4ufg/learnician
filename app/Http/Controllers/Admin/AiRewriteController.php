@@ -54,7 +54,7 @@ class AiRewriteController extends Controller
             'developers' => $developers,
             'keyFromEnv' => $key !== '' && Setting::get('ai.gemini.key') === null,
             'enabled' => $ai->enabled(), 'stats' => $stats, 'pending' => $pending, 'usage' => $usage, 'avgCost' => $avgCost,
-            'log' => AiRewrite::with('subject')->latest('id')->limit(30)->get(),
+            'log' => AiRewrite::with('subject.country')->latest('id')->limit(30)->get(),
         ]);
     }
 
@@ -109,7 +109,7 @@ class AiRewriteController extends Controller
 
         return back()->with($r['ok'] ? 'ok' : 'error', $r['ok']
             ? 'Rewritten: ' . ($m->tr('name') ?? $m->tr('title')) . ' (' . implode(', ', array_keys($r['texts'])) . ', ' . $r['input_tokens'] . '+' . $r['output_tokens'] . ' tokens).'
-            : 'Failed: ' . $r['error'])->with('preview', $r['ok'] ? ['title' => ($m->tr('name') ?? $m->tr('title')), 'texts' => $r['texts'], 'original' => $m->sourceDescription()] : null);
+            : 'Failed: ' . $r['error'])->with('preview', $r['ok'] ? ['title' => ($m->tr('name') ?? $m->tr('title')), 'url' => $m->publicUrl(), 'texts' => $r['texts'], 'original' => $m->sourceDescription()] : null);
     }
 
     /** Save key / model / automation from the admin (stored in `settings`, the key encrypted). */

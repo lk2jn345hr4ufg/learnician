@@ -106,7 +106,9 @@ class AiRewriteTest extends TestCase
 
         $this->get('/admin/ai')->assertOk()->assertSee('AI descriptions')->assertSee('gemini-3.1-flash-lite');
         $this->post('/admin/ai/one', ['ref' => "https://learnician.com/cyprus/en/project/{$project->routeSlug()}"])->assertRedirect();
-        $this->get('/admin/ai')->assertSee('Rewritten en text')->assertSee('ok');
+        $this->get('/admin/ai')->assertSee('Rewritten en text')->assertSee('ok')
+            ->assertSee('href="' . url("cyprus/uk/project/{$project->routeSlug()}") . '"', false)       // log: page on the site per language
+            ->assertSee('href="' . url("cyprus/he/project/{$project->routeSlug()}") . '"', false);
         $this->get("/admin/projects/{$project->id}/edit")->assertOk()->assertSee('AI description');
     }
 

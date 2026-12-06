@@ -187,7 +187,7 @@
 
 @if ($pv = session('preview'))
     <div class="card mt-4 p-5">
-        <h2 class="font-bold">Result</h2>
+        <h2 class="font-bold">Result @if (! empty($pv['url']))<a href="{{ $pv['url'] }}" target="_blank" class="ms-2 text-sm font-semibold text-sea-700">open on the site ↗</a>@endif</h2>
         <div class="mt-3 grid gap-4 lg:grid-cols-2">
             <div><div class="mb-1 text-xs font-semibold text-slate-500 uppercase">Original</div><div class="prose-lite max-h-96 overflow-auto rounded-lg bg-slate-50 p-3 text-sm">{!! \App\Support\HtmlSanitizer::clean($pv['original']) !!}</div></div>
             @foreach ($pv['texts'] as $l => $t)
@@ -199,7 +199,7 @@
 
 <div class="card mt-4 overflow-x-auto">
     <table class="w-full text-sm">
-        <thead class="bg-slate-50 text-left text-xs text-slate-500 uppercase"><tr><th class="px-4 py-2">When</th><th>Listing</th><th>Status</th><th>Tokens</th><th class="pr-4">Cost</th></tr></thead>
+        <thead class="bg-slate-50 text-left text-xs text-slate-500 uppercase"><tr><th class="px-4 py-2">When</th><th>Listing</th><th>On site</th><th>Status</th><th>Tokens</th><th class="pr-4">Cost</th></tr></thead>
         <tbody>
         @forelse ($log as $r)
             <tr class="border-t border-slate-100">
@@ -209,12 +209,22 @@
                         <a href="{{ route('admin.' . ($r->subject_type === 'project' ? 'projects' : 'properties') . '.edit', $r->subject_id) }}" class="font-semibold">{{ \Illuminate\Support\Str::limit($r->subject->tr('name') ?? $r->subject->tr('title'), 60) }}</a>
                     @else <span class="muted">{{ $r->subject_type }}:{{ $r->subject_id }}</span> @endif
                 </td>
+                <td class="whitespace-nowrap">
+                    @if ($r->subject && $r->subject->publicUrl())
+                        @foreach ((array) $r->subject->country->locales as $l)
+                            <a href="{{ $r->subject->publicUrl($l) }}" target="_blank" class="me-1.5 font-semibold text-sea-700 uppercase hover:underline" title="Open the page in {{ strtoupper($l) }}">{{ $l }}</a>
+                        @endforeach
+                        <span class="text-slate-300">↗</span>
+                    @elseif ($r->subject)
+                        <span class="text-xs text-slate-400">not published</span>
+                    @endif
+                </td>
                 <td>@if ($r->status === 'ok')<span class="text-emerald-700">ok</span>@else<span class="text-red-600" title="{{ $r->error }}">error: {{ \Illuminate\Support\Str::limit($r->error, 70) }}</span>@endif</td>
                 <td class="whitespace-nowrap">{{ $r->input_tokens }} + {{ $r->output_tokens }}</td>
                 <td class="pr-4">${{ number_format($r->cost(), 5) }}</td>
             </tr>
         @empty
-            <tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Nothing rewritten yet.</td></tr>
+            <tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Nothing rewritten yet.</td></tr>
         @endforelse
         </tbody>
     </table>

@@ -21,6 +21,18 @@ trait HasAiDescription
         return $this->morphMany(AiRewrite::class, 'subject');
     }
 
+    /** Public page of the listing in a language of its market (null if not published). */
+    public function publicUrl(?string $locale = null): ?string
+    {
+        $country = $this->country;
+        if ($this->status !== 'published' || ! $country) {
+            return null;
+        }
+        $locale = in_array($locale, (array) $country->locales, true) ? $locale : $country->default_locale;
+
+        return url("{$country->code}/{$locale}/" . $this->getMorphClass() . '/' . $this->routeSlug());
+    }
+
     /** Description for the page: rewritten text in this language → original. */
     public function descriptionHtml(?string $locale = null): ?string
     {
