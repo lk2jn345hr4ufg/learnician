@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Jobs\RunRewriteNow;
 use App\Models\AiRewrite;
+use App\Models\Setting;
+use Illuminate\Support\Facades\Http;
 use App\Models\Project;
 use App\Models\Property;
 use App\Support\DescriptionRewriter;
@@ -37,7 +39,11 @@ class AiRewriteController extends Controller
         $okCalls = max(1, $usage['calls'] - $usage['errors']);
         $avgCost = $usage['calls'] > $usage['errors'] ? $usage['cost'] / $okCalls : null;
 
+        $key = (string) config('ai.gemini.key');
+
         return view('admin.ai.index', [
+            'maskedKey' => $key !== '' ? str_repeat('•', 8) . substr($key, -4) : null,
+            'keyFromEnv' => $key !== '' && Setting::get('ai.gemini.key') === null,
             'enabled' => $ai->enabled(), 'stats' => $stats, 'pending' => $pending, 'usage' => $usage, 'avgCost' => $avgCost,
             'log' => AiRewrite::with('subject')->latest('id')->limit(30)->get(),
         ]);
@@ -66,5 +72,68 @@ class AiRewriteController extends Controller
         return back()->with($r['ok'] ? 'ok' : 'error', $r['ok']
             ? 'Rewritten: ' . ($m->tr('name') ?? $m->tr('title')) . ' (' . implode(', ', array_keys($r['texts'])) . ', ' . $r['input_tokens'] . '+' . $r['output_tokens'] . ' tokens).'
             : 'Failed: ' . $r['error'])->with('preview', $r['ok'] ? ['title' => ($m->tr('name') ?? $m->tr('title')), 'texts' => $r['texts'], 'original' => $m->sourceDescription()] : null);
+    }
+
+    /** Save key / model / automation from the admin (stored in `settings`, the key encrypted). */
+    public function settings(Request $request)
+    {
+        $data = $request->validate([
+            'key' => 'nullable|string|max:200',
+            'remove_key' => 'nullable|boolean',
+            'model' => 'required|string|max:80',
+            'custom_model' => 'nullable|string|max:80|regex:/^[a-z0-9][a-z0-9.\-]*$/',
+            'price_input' => 'nullable|numeric|min:0|max:100',
+            'price_output' => 'nullable|numeric|min:0|max:100',
+            'temperature' => 'required|numeric|min:0|max:2',
+            'batch' => 'required|integer|min:1|max:500',
+            'auto' => 'nullable|boolean',
+        ]);
+
+        if ($request->boolean('remove_key')) {
+            Setting::put('ai.gemini.key', null);
+        } elseif (trim((string) ($data['key'] ?? '')) !== '') {
+            Setting::put('ai.gemini.key', trim($data['key']));
+        }
+
+        $model = $data['model'] === '_custom' ? trim((string) $data['custom_model']) : $data['model'];
+        if ($model === '') {
+            return back()->withInput()->withErrors(['custom_model' => 'Enter the model ID, e.g. gemini-2.5-flash-lite.']);
+        }
+        $known = config('ai.models')[$model] ?? null;      // not config("ai.models.$model"): model IDs contain dots
+        Setting::put('ai.gemini.model', $model);
+        Setting::put('ai.gemini.price_input', (float) ($known['in'] ?? $data['price_input'] ?? 0));
+        Setting::put('ai.gemini.price_output', (float) ($known['out'] ?? $data['price_output'] ?? 0));
+        Setting::put('ai.gemini.temperature', (float) $data['temperature']);
+        Setting::put('ai.batch', (int) $data['batch']);
+        Setting::put('ai.auto', $request->boolean('auto'));
+
+        return redirect()->route('admin.ai.index')->with('ok', "Saved. Model: {$model}" . ($request->boolean('auto') ? ', automatic hourly rewrite on.' : '.'));
+    }
+
+    /** Check the key and list the models it can use for text generation. */
+    public function check()
+    {
+        $key = (string) Setting::get('ai.gemini.key', config('ai.gemini.key'));
+        if ($key === '') {
+            return back()->with('error', 'No API key saved yet.');
+        }
+        try {
+            $r = Http::timeout(20)->withHeaders(['x-goog-api-key' => $key])
+                ->get(rtrim(config('ai.gemini.endpoint'), '/') . '/models', ['pageSize' => 1000]);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Cannot reach Google: ' . $e->getMessage());
+        }
+        if (! $r->successful()) {
+            return back()->with('error', 'Key rejected (HTTP ' . $r->status() . '): ' . ($r->json('error.message') ?? 'unknown error'));
+        }
+        $models = collect($r->json('models', []))
+            ->filter(fn ($m) => in_array('generateContent', $m['supportedGenerationMethods'] ?? [], true))
+            ->map(fn ($m) => str_replace('models/', '', $m['name']))
+            ->filter(fn ($n) => str_starts_with($n, 'gemini'))->sort()->values()->all();
+        $current = config('ai.gemini.model');
+
+        return back()->with(in_array($current, $models, true) ? 'ok' : 'error',
+            'Key works. ' . count($models) . ' text models available.' . (in_array($current, $models, true) ? " Current model {$current} is available." : " Current model {$current} is NOT in the list — choose another one."))
+            ->with('available_models', $models);
     }
 }

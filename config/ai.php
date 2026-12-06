@@ -17,6 +17,15 @@ return [
         'price_output' => (float) env('GEMINI_PRICE_OUTPUT', 0.40),
     ],
 
+    // Models offered in Admin → AI descriptions (USD per 1M tokens, paid tier, Dec 2026). Any other model ID can be typed in.
+    'models' => [
+        'gemini-2.5-flash-lite' => ['label' => 'Gemini 2.5 Flash-Lite — cheapest', 'in' => 0.10, 'out' => 0.40],
+        'gemini-3.1-flash-lite' => ['label' => 'Gemini 3.1 Flash-Lite', 'in' => 0.25, 'out' => 1.50],
+        'gemini-2.5-flash' => ['label' => 'Gemini 2.5 Flash', 'in' => 0.30, 'out' => 2.50],
+        'gemini-3-flash-preview' => ['label' => 'Gemini 3 Flash (preview)', 'in' => 0.50, 'out' => 3.00],
+        'gemini-3.5-flash' => ['label' => 'Gemini 3.5 Flash', 'in' => 1.50, 'out' => 9.00],
+    ],
+
     // Rewrite new/changed descriptions automatically every hour (needs the cron).
     'auto' => (bool) env('AI_REWRITE_AUTO', false),
     // Listings per hourly batch / per "Run now" click.

@@ -109,4 +109,42 @@ class AiRewriteTest extends TestCase
         $this->get('/admin/ai')->assertSee('Rewritten en text')->assertSee('ok');
         $this->get("/admin/projects/{$project->id}/edit")->assertOk()->assertSee('AI description');
     }
+
+    public function test_settings_from_admin(): void
+    {
+        config(['ai.gemini.key' => null]);
+        $this->actingAs(User::where('is_admin', true)->first());
+        $this->get('/admin/ai')->assertOk()->assertSee('no API key');
+
+        $this->post('/admin/ai/settings', ['key' => 'AIzaSECRET1234', 'model' => 'gemini-3.1-flash-lite', 'temperature' => 0.5, 'batch' => 20, 'auto' => 1])
+            ->assertRedirect('/admin/ai');
+        $raw = \App\Models\Setting::find('ai.gemini.key')->value;
+        $this->assertStringNotContainsString('AIzaSECRET1234', $raw);                 // encrypted at rest
+
+        // what the app sees on the next request
+        \App\Models\Setting::applyToConfig();
+        $this->assertSame('AIzaSECRET1234', config('ai.gemini.key'));
+        $this->assertSame('gemini-3.1-flash-lite', config('ai.gemini.model'));
+        $this->assertSame(0.25, (float) config('ai.gemini.price_input'));
+        $this->assertTrue(config('ai.auto'));
+        $this->assertSame(20, config('ai.batch'));
+        $this->get('/admin/ai')->assertSee('connected')->assertSee('1234')->assertDontSee('AIzaSECRET1234');
+
+        // empty key field keeps the key; a custom model with its own prices
+        $this->post('/admin/ai/settings', ['key' => '', 'model' => '_custom', 'custom_model' => 'gemini-9-ultra-lite', 'price_input' => 0.05, 'price_output' => 0.2, 'temperature' => 0.7, 'batch' => 50]);
+        \App\Models\Setting::applyToConfig();
+        $this->assertSame('AIzaSECRET1234', config('ai.gemini.key'));
+        $this->assertSame('gemini-9-ultra-lite', config('ai.gemini.model'));
+        $this->assertFalse(config('ai.auto'));
+
+        // check key → list of models
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['models' => [
+            ['name' => 'models/gemini-2.5-flash-lite', 'supportedGenerationMethods' => ['generateContent']],
+            ['name' => 'models/text-embedding-004', 'supportedGenerationMethods' => ['embedContent']],
+        ]])]);
+        $this->post('/admin/ai/check')->assertRedirect()->assertSessionHas('available_models', ['gemini-2.5-flash-lite']);
+
+        $this->post('/admin/ai/settings', ['remove_key' => 1, 'model' => 'gemini-2.5-flash-lite', 'temperature' => 0.7, 'batch' => 50]);
+        $this->assertNull(\App\Models\Setting::find('ai.gemini.key'));
+    }
 }

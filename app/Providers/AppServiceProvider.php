@@ -27,5 +27,13 @@ class AppServiceProvider extends ServiceProvider
             'user' => \App\Models\User::class,
         ]);
         Paginator::defaultView('partials.pagination');
+
+        // Settings saved in the admin (AI key, model …) override .env.
+        \App\Models\Setting::applyToConfig();
+
+        // APP_URL=https://… → always generate https links (no mixed content behind Cloudflare).
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
     }
 }

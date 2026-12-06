@@ -1,12 +1,71 @@
 @extends('admin.layout')
 @section('title', 'AI descriptions')
 @section('content')
-@if (! $enabled)
-    <div class="card mb-4 border-amber-200 bg-amber-50 p-4 text-amber-900">
-        <b>Gemini is not connected.</b> Get a key at <a href="https://aistudio.google.com/apikey" target="_blank" class="underline">aistudio.google.com/apikey</a>,
-        add <code>GEMINI_API_KEY=…</code> to <code>.env</code> on the server and run <code>php artisan config:cache</code>.
+@php
+    $models = config('ai.models');
+    $current = config('ai.gemini.model');
+    $isCustom = ! array_key_exists($current, $models);
+@endphp
+<form method="post" action="{{ route('admin.ai.settings') }}" class="card mb-4 p-5">
+    @csrf
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold">Gemini settings</h2>
+        @if ($enabled)<span class="tag">connected</span>@else<span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">no API key</span>@endif
     </div>
-@endif
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
+        <div>
+            <label class="label">API key</label>
+            <input name="key" type="password" autocomplete="new-password" class="input font-mono" placeholder="{{ $maskedKey ? $maskedKey . ' — leave empty to keep' : 'AIza…' }}">
+            <p class="mt-1 text-xs text-slate-500">
+                Get it at <a href="https://aistudio.google.com/apikey" target="_blank" class="underline">aistudio.google.com/apikey</a>. Stored encrypted.
+                @if ($keyFromEnv) Currently taken from <code>.env</code>; a key saved here takes priority. @endif
+            </p>
+            @if ($maskedKey && ! $keyFromEnv)
+                <label class="mt-1 flex items-center gap-2 text-xs text-slate-500"><input type="checkbox" name="remove_key" value="1"> remove the saved key</label>
+            @endif
+        </div>
+        <div>
+            <label class="label">Model</label>
+            <select name="model" class="input" id="ai-model">
+                @foreach ($models as $id => $m)
+                    <option value="{{ $id }}" @selected($current === $id)>{{ $m['label'] }} — ${{ number_format($m['in'], 2) }} / ${{ number_format($m['out'], 2) }} per 1M tokens</option>
+                @endforeach
+                <option value="_custom" @selected($isCustom)>Other model ID…</option>
+            </select>
+            <div id="ai-custom" class="mt-2 grid grid-cols-3 gap-2 {{ $isCustom ? '' : 'hidden' }}">
+                <input name="custom_model" value="{{ old('custom_model', $isCustom ? $current : '') }}" class="input col-span-3 font-mono" placeholder="gemini-…" list="ai-available">
+                <input name="price_input" value="{{ old('price_input', config('ai.gemini.price_input')) }}" class="input" placeholder="$ in / 1M">
+                <input name="price_output" value="{{ old('price_output', config('ai.gemini.price_output')) }}" class="input" placeholder="$ out / 1M">
+                <span class="self-center text-xs text-slate-400">prices for the cost estimate</span>
+            </div>
+            @error('custom_model')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @if ($available = session('available_models'))
+                <datalist id="ai-available">@foreach ($available as $m)<option value="{{ $m }}">@endforeach</datalist>
+                <p class="mt-1 text-xs text-slate-500">Available with your key: {{ implode(', ', $available) }}</p>
+            @endif
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="label">Batch size</label>
+                <input name="batch" type="number" min="1" max="500" value="{{ old('batch', config('ai.batch')) }}" class="input">
+            </div>
+            <div>
+                <label class="label">Creativity (temperature)</label>
+                <input name="temperature" type="number" step="0.1" min="0" max="2" value="{{ old('temperature', config('ai.gemini.temperature')) }}" class="input">
+            </div>
+        </div>
+        <div class="flex items-end">
+            <label class="flex items-center gap-2 font-semibold"><input type="hidden" name="auto" value="0"><input type="checkbox" name="auto" value="1" @checked(config('ai.auto')) class="size-4 rounded"> Rewrite new/changed descriptions automatically every hour</label>
+        </div>
+    </div>
+    <div class="mt-4 flex flex-wrap gap-2">
+        <button class="btn-primary">Save settings</button>
+        <button class="btn-ghost" formaction="{{ route('admin.ai.check') }}" @disabled(! $enabled)>Check key &amp; list models</button>
+    </div>
+</form>
+<script>
+    document.getElementById('ai-model').addEventListener('change', e => document.getElementById('ai-custom').classList.toggle('hidden', e.target.value !== '_custom'));
+</script>
 
 <div class="grid gap-4 md:grid-cols-3">
     @foreach (['project' => 'Projects', 'property' => 'Properties'] as $k => $label)
@@ -44,7 +103,7 @@
         <p class="mt-1 text-sm text-slate-500">
             Up to {{ config('ai.batch') }} published listings whose original is new or has changed — projects first.
             Units of a project use the project's text, so they cost nothing.
-            Automatic hourly runs: <b>{{ config('ai.auto') ? 'on' : 'off' }}</b> (<code>AI_REWRITE_AUTO=true</code> in .env).
+            Automatic hourly runs: <b>{{ config('ai.auto') ? 'on' : 'off' }}</b> (settings above).
         </p>
         <div class="mt-3 flex gap-2">
             <select name="type" class="input w-auto"><option value="all">Projects + properties</option><option value="project">Projects</option><option value="property">Properties</option></select>
