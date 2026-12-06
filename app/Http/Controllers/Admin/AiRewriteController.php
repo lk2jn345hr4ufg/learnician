@@ -41,19 +41,55 @@ class AiRewriteController extends Controller
 
         $key = (string) config('ai.gemini.key');
 
+        $developers = \App\Models\Developer::orderBy('name')
+            ->withCount([
+                'projects' => fn ($q) => $q->where('status', 'published')->whereNotNull('description'),
+                'properties' => fn ($q) => $q->where('status', 'published')->whereNotNull('description'),
+                'projects as projects_done_count' => fn ($q) => $q->where('status', 'published')->whereNotNull('ai_rewritten_at'),
+                'properties as properties_done_count' => fn ($q) => $q->where('status', 'published')->whereNotNull('ai_rewritten_at'),
+            ])->get()->filter(fn ($d) => $d->projects_count + $d->properties_count > 0);
+
         return view('admin.ai.index', [
-            'maskedKey' => $key !== '' ? str_repeat('•', 8) . substr($key, -4) : null,
+            'developers' => $developers,
             'keyFromEnv' => $key !== '' && Setting::get('ai.gemini.key') === null,
             'enabled' => $ai->enabled(), 'stats' => $stats, 'pending' => $pending, 'usage' => $usage, 'avgCost' => $avgCost,
             'log' => AiRewrite::with('subject')->latest('id')->limit(30)->get(),
         ]);
     }
 
-    public function run(Request $request)
+    public function run(Request $request, DescriptionRewriter $ai)
     {
-        RunRewriteNow::dispatchAfterResponse($request->input('type', 'all'));
+        $type = in_array($request->input('type'), ['all', 'project', 'property'], true) ? $request->input('type') : 'all';
+
+        // One developer/agency: all its listings, put on the queue (processed by the cron within minutes).
+        if ($developerId = (int) $request->input('developer_id')) {
+            $dev = \App\Models\Developer::findOrFail($developerId);
+            $items = $ai->candidates($type, 100000, $dev->id, $request->boolean('force'));
+            if ($items->isEmpty()) {
+                return back()->with('ok', "{$dev->name}: nothing to rewrite" . ($request->boolean('force') ? '.' : ' — all done. Tick "also redo" to rewrite them again.'));
+            }
+            $n = $ai->queue($items);
+            $calls = $items->count();
+            $est = $this->estimate($calls);
+
+            return back()->with('ok', "{$dev->name}: {$n} listing(s) queued" . ($est ? sprintf(' (≈ $%.2f)', $est) : '')
+                . '. They are processed by the cron in the background, ~5 per minute — watch the log below.');
+        }
+
+        RunRewriteNow::dispatchAfterResponse($type);
 
         return back()->with('ok', 'Started a batch of up to ' . config('ai.batch') . ' listings. Refresh in a minute or two to see the log.');
+    }
+
+    /** Average real cost per listing from the log (null until there is a history). */
+    private function estimate(int $listings): ?float
+    {
+        $ok = AiRewrite::where('status', 'ok')->latest('id')->limit(200)->get();
+        if ($ok->isEmpty()) {
+            return null;
+        }
+
+        return $ok->avg(fn ($r) => $r->cost()) * $listings;
     }
 
     /** Rewrite one listing now and show the result (by admin URL, public URL or "project:12"). */
@@ -79,7 +115,6 @@ class AiRewriteController extends Controller
     {
         $data = $request->validate([
             'key' => 'nullable|string|max:200',
-            'remove_key' => 'nullable|boolean',
             'model' => 'required|string|max:80',
             'custom_model' => 'nullable|string|max:80|regex:/^[a-z0-9][a-z0-9.\-]*$/',
             'price_input' => 'nullable|numeric|min:0|max:100',
@@ -89,15 +124,15 @@ class AiRewriteController extends Controller
             'auto' => 'nullable|boolean',
         ]);
 
-        if ($request->boolean('remove_key')) {
-            Setting::put('ai.gemini.key', null);
-        } elseif (trim((string) ($data['key'] ?? '')) !== '') {
-            Setting::put('ai.gemini.key', trim($data['key']));
+        // The field shows the current key: changed → save, cleared → remove the saved one (.env key, if any, applies again).
+        $key = trim((string) ($data['key'] ?? ''));
+        if ($key !== (string) config('ai.gemini.key') || $key === '') {
+            Setting::put('ai.gemini.key', $key === '' ? null : $key);
         }
 
         $model = $data['model'] === '_custom' ? trim((string) $data['custom_model']) : $data['model'];
         if ($model === '') {
-            return back()->withInput()->withErrors(['custom_model' => 'Enter the model ID, e.g. gemini-2.5-flash-lite.']);
+            return back()->withInput()->withErrors(['custom_model' => 'Enter the model ID, e.g. gemini-3.1-flash-lite.']);
         }
         $known = config('ai.models')[$model] ?? null;      // not config("ai.models.$model"): model IDs contain dots
         Setting::put('ai.gemini.model', $model);

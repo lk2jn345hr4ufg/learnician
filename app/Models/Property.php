@@ -15,6 +15,7 @@ class Property extends Model
     use HasAiDescription {
         descriptionHtml as ownDescriptionHtml;
         needsRewrite as ownNeedsRewrite;
+        canRewrite as ownCanRewrite;
     }
 
     /** Units of a project usually carry the project's text: show the project's rewrite instead of paying twice. */
@@ -37,6 +38,11 @@ class Property extends Model
     public function needsRewrite(): bool
     {
         return ! $this->inheritsProjectDescription() && $this->ownNeedsRewrite();
+    }
+
+    public function canRewrite(): bool
+    {
+        return ! $this->inheritsProjectDescription() && $this->ownCanRewrite();
     }
 
     protected $guarded = [];

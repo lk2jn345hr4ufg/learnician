@@ -60,7 +60,8 @@
 
 - `.env`: `GEMINI_API_KEY=…` (aistudio.google.com/apikey), `AI_REWRITE_AUTO=true` — щогодини до `AI_REWRITE_BATCH` об'єктів.
 - Адмінка → **AI descriptions**: статистика, вартість за 30 днів, «Run now», «Try one listing».
-- Консоль: `php artisan descriptions:rewrite [--type=project] [--limit=20] [--id=project:12] [--dry-run]`.
+- Усі об'єкти одного забудовника/агенції: адмінка → AI descriptions → «Rewrite all listings of a developer» (у фоні через cron, ~5 об'єктів/хв; «also redo» — переписати й уже переписані).
+- Консоль: `php artisan descriptions:rewrite [--type=project] [--limit=20] [--id=project:12] [--developer=745-olias-homes --force] [--dry-run]`.
 
 ## Як працює скрапер
 

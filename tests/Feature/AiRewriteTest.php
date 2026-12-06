@@ -50,7 +50,7 @@ class AiRewriteTest extends TestCase
 
         $this->assertTrue($res['ok'], $res['error'] ?? '');
         $this->assertSame(['en', 'uk', 'ru', 'he'], array_keys($res['texts']));            // Cyprus market languages
-        $this->assertStringContainsString('models/gemini-2.5-flash-lite:generateContent', $sent->url());
+        $this->assertStringContainsString('models/gemini-3.1-flash-lite:generateContent', $sent->url());
         $this->assertSame('test-key', $sent->header('x-goog-api-key')[0]);
         $this->assertStringContainsString('A lovely complex near the beach', $sent['contents'][0]['parts'][0]['text']);
         $this->assertStringNotContainsString('<script>', $res['texts']['en']);
@@ -59,7 +59,7 @@ class AiRewriteTest extends TestCase
         $project->refresh();
         $this->assertFalse($project->needsRewrite());
         $this->assertSame(1, AiRewrite::where('status', 'ok')->count());
-        $this->assertEqualsWithDelta((700 * 0.10 + 900 * 0.40) / 1e6, AiRewrite::first()->cost(), 1e-9);
+        $this->assertEqualsWithDelta((700 * 0.25 + 900 * 1.50) / 1e6, AiRewrite::first()->cost(), 1e-9);
 
         // the site shows the rewrite; units of the project inherit it without their own call
         $this->get("/cyprus/uk/project/{$project->routeSlug()}")->assertSee('Rewritten uk text');
@@ -104,7 +104,7 @@ class AiRewriteTest extends TestCase
         $project->update(['description' => ['en' => str_repeat('Townhouses with gardens close to schools. ', 4)]]);
         $this->actingAs(User::where('is_admin', true)->first());
 
-        $this->get('/admin/ai')->assertOk()->assertSee('AI descriptions')->assertSee('gemini-2.5-flash-lite');
+        $this->get('/admin/ai')->assertOk()->assertSee('AI descriptions')->assertSee('gemini-3.1-flash-lite');
         $this->post('/admin/ai/one', ['ref' => "https://learnician.com/cyprus/en/project/{$project->routeSlug()}"])->assertRedirect();
         $this->get('/admin/ai')->assertSee('Rewritten en text')->assertSee('ok');
         $this->get("/admin/projects/{$project->id}/edit")->assertOk()->assertSee('AI description');
@@ -128,10 +128,10 @@ class AiRewriteTest extends TestCase
         $this->assertSame(0.25, (float) config('ai.gemini.price_input'));
         $this->assertTrue(config('ai.auto'));
         $this->assertSame(20, config('ai.batch'));
-        $this->get('/admin/ai')->assertSee('connected')->assertSee('1234')->assertDontSee('AIzaSECRET1234');
+        $this->get('/admin/ai')->assertSee('connected')->assertSee('value="AIzaSECRET1234"', false);   // shown in the admin as is
 
-        // empty key field keeps the key; a custom model with its own prices
-        $this->post('/admin/ai/settings', ['key' => '', 'model' => '_custom', 'custom_model' => 'gemini-9-ultra-lite', 'price_input' => 0.05, 'price_output' => 0.2, 'temperature' => 0.7, 'batch' => 50]);
+        // unchanged key field keeps the key; a custom model with its own prices
+        $this->post('/admin/ai/settings', ['key' => 'AIzaSECRET1234', 'model' => '_custom', 'custom_model' => 'gemini-9-ultra-lite', 'price_input' => 0.05, 'price_output' => 0.2, 'temperature' => 0.7, 'batch' => 50]);
         \App\Models\Setting::applyToConfig();
         $this->assertSame('AIzaSECRET1234', config('ai.gemini.key'));
         $this->assertSame('gemini-9-ultra-lite', config('ai.gemini.model'));
@@ -144,7 +144,67 @@ class AiRewriteTest extends TestCase
         ]])]);
         $this->post('/admin/ai/check')->assertRedirect()->assertSessionHas('available_models', ['gemini-2.5-flash-lite']);
 
-        $this->post('/admin/ai/settings', ['remove_key' => 1, 'model' => 'gemini-2.5-flash-lite', 'temperature' => 0.7, 'batch' => 50]);
+        $this->post('/admin/ai/settings', ['key' => '', 'model' => 'gemini-2.5-flash-lite', 'temperature' => 0.7, 'batch' => 50]);
         $this->assertNull(\App\Models\Setting::find('ai.gemini.key'));
+    }
+
+    public function test_falls_back_when_google_retires_the_model(): void
+    {
+        \App\Models\Setting::put('ai.gemini.model', 'gemini-2.5-flash-lite');
+        \App\Models\Setting::applyToConfig();
+        $project = Project::first();
+        $project->update(['description' => ['en' => str_repeat('Villas with private pools close to the sea. ', 4)]]);
+
+        $calls = [];
+        Http::fake(['generativelanguage.googleapis.com/*' => function ($request) use (&$calls) {
+            preg_match('#models/([^:]+):#', $request->url(), $m);
+            $calls[] = $m[1];
+            if (in_array($m[1], ['gemini-2.5-flash-lite', 'gemini-3.1-flash-lite'], true)) {
+                return Http::response(['error' => ['code' => 404, 'message' => "This model models/{$m[1]} is no longer available to new users."]], 404);
+            }
+            $langs = $request['generationConfig']['responseSchema']['required'];
+
+            return Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode(array_fill_keys($langs, '<p>Fallback text about villas with private pools near the sea.</p>'))]]]]],
+                'usageMetadata' => ['promptTokenCount' => 10, 'candidatesTokenCount' => 10]]);
+        }]);
+
+        $r = app(DescriptionRewriter::class)->rewrite($project);
+        $this->assertTrue($r['ok'], $r['error'] ?? '');
+        $this->assertSame(['gemini-2.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'], $calls);
+        $this->assertSame('gemini-3.5-flash-lite', \App\Models\Setting::get('ai.gemini.model'));   // remembered
+        $this->assertSame(0.30, (float) \App\Models\Setting::get('ai.gemini.price_input'));
+    }
+
+    public function test_rewrite_all_listings_of_one_developer(): void
+    {
+        $this->fakeGemini();
+        \Illuminate\Support\Facades\Queue::fake();
+        $dev = \App\Models\Developer::where('slug', '477-property-gallery')->first();
+        $other = \App\Models\Developer::where('slug', '745-olias-homes')->first();
+        Property::query()->update(['description' => ['en' => str_repeat('Bright apartment with a large veranda and sea views. ', 3)]]);
+        Project::query()->update(['description' => null]);
+        Property::query()->limit(2)->update(['developer_id' => $other->id]);
+        $mine = Property::where('developer_id', $dev->id)->where('status', 'published')->count();
+        $this->assertGreaterThan(1, $mine);
+
+        $this->actingAs(User::where('is_admin', true)->first());
+        $this->get('/admin/ai')->assertSee('Property Gallery — 0 / ' . $mine . ' rewritten');
+        $this->post('/admin/ai/run', ['developer_id' => $dev->id, 'type' => 'all'])->assertRedirect()->assertSessionHas('ok');
+
+        $jobs = \Illuminate\Support\Facades\Queue::pushed(\App\Jobs\RewriteListings::class);
+        $this->assertCount((int) ceil($mine / 5), $jobs);
+        $refs = $jobs->flatMap(fn ($j) => $j->refs);
+        $this->assertCount($mine, $refs);
+        $this->assertTrue($refs->every(fn ($r) => Property::find(explode(':', $r)[1])->developer_id === $dev->id));
+
+        // run the jobs → everything rewritten; again without "force" → nothing left, with "force" → all again
+        $jobs->each(fn ($j) => $j->handle(app(DescriptionRewriter::class)));
+        $this->assertSame(0, app(DescriptionRewriter::class)->candidates('all', 1000, $dev->id)->count());
+        $this->assertSame($mine, app(DescriptionRewriter::class)->candidates('all', 1000, $dev->id, true)->count());
+        Property::where('developer_id', $dev->id)->limit(1)->update(['ai_locked' => true]);
+        $this->assertSame($mine - 1, app(DescriptionRewriter::class)->candidates('all', 1000, $dev->id, true)->count());
+
+        $this->artisan('descriptions:rewrite --developer=477-property-gallery --force --dry-run')
+            ->expectsOutputToContain(($mine - 1) . ' listing(s) to rewrite')->assertSuccessful();
     }
 }

@@ -13,6 +13,8 @@ class RewriteDescriptions extends Command
         {--type=all : all | project | property}
         {--limit= : max listings this run (default AI_REWRITE_BATCH)}
         {--id= : one listing, e.g. project:12 or property:345 (rewrites even if unchanged)}
+        {--developer= : only this developer/agency (slug or id), all its listings}
+        {--force : also rewrite listings that were rewritten before (locked ones are never touched)}
         {--dry-run : only list what would be rewritten}';
 
     protected $description = 'Rewrite new/changed listing descriptions with Gemini into every market language';
@@ -29,7 +31,17 @@ class RewriteDescriptions extends Command
             }
             $items = collect([$m]);
         } else {
-            $items = $ai->candidates($this->option('type'), $this->option('limit') ? (int) $this->option('limit') : null);
+            $developerId = null;
+            if ($dev = $this->option('developer')) {
+                $developerId = \App\Models\Developer::where('slug', $dev)->value('id') ?? (\App\Models\Developer::find((int) $dev)?->id);
+                if (! $developerId) {
+                    $this->error("Developer not found: {$dev}");
+
+                    return self::FAILURE;
+                }
+            }
+            $limit = $this->option('limit') ? (int) $this->option('limit') : ($developerId ? 100000 : null);
+            $items = $ai->candidates($this->option('type'), $limit, $developerId, (bool) $this->option('force'));
         }
 
         $this->info($items->count() . ' listing(s) to rewrite with ' . config('ai.gemini.model'));

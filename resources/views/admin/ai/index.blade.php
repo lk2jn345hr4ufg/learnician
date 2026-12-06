@@ -15,14 +15,11 @@
     <div class="mt-4 grid gap-4 md:grid-cols-2">
         <div>
             <label class="label">API key</label>
-            <input name="key" type="password" autocomplete="new-password" class="input font-mono" placeholder="{{ $maskedKey ? $maskedKey . ' — leave empty to keep' : 'AIza…' }}">
+            <input name="key" type="text" autocomplete="off" spellcheck="false" value="{{ old('key', config('ai.gemini.key')) }}" class="input font-mono" placeholder="AIza…">
             <p class="mt-1 text-xs text-slate-500">
-                Get it at <a href="https://aistudio.google.com/apikey" target="_blank" class="underline">aistudio.google.com/apikey</a>. Stored encrypted.
+                Get it at <a href="https://aistudio.google.com/apikey" target="_blank" class="underline">aistudio.google.com/apikey</a>. Stored encrypted in the database; clear the field and save to remove it.
                 @if ($keyFromEnv) Currently taken from <code>.env</code>; a key saved here takes priority. @endif
             </p>
-            @if ($maskedKey && ! $keyFromEnv)
-                <label class="mt-1 flex items-center gap-2 text-xs text-slate-500"><input type="checkbox" name="remove_key" value="1"> remove the saved key</label>
-            @endif
         </div>
         <div>
             <label class="label">Model</label>
@@ -121,6 +118,26 @@
         @error('ref')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror
     </form>
 </div>
+
+<form method="post" action="{{ route('admin.ai.run') }}" class="card mt-4 p-5">
+    @csrf
+    <h2 class="font-bold">Rewrite all listings of a developer / agency</h2>
+    <p class="mt-1 text-sm text-slate-500">
+        Every published listing of the chosen company (units that repeat the project's text use the project's rewrite).
+        Runs in the background through the cron, about 5 listings a minute; hand-edited ("Locked") texts are never touched.
+    </p>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+        <select name="developer_id" class="input w-auto min-w-72" required>
+            <option value="">— choose —</option>
+            @foreach ($developers as $d)
+                <option value="{{ $d->id }}">{{ $d->name }}{{ $d->isAgency() ? ' (agency)' : '' }} — {{ $d->projects_done_count + $d->properties_done_count }} / {{ $d->projects_count + $d->properties_count }} rewritten</option>
+            @endforeach
+        </select>
+        <select name="type" class="input w-auto"><option value="all">Projects + properties</option><option value="project">Projects</option><option value="property">Properties</option></select>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="force" value="1" class="size-4 rounded"> also redo already rewritten</label>
+        <button class="btn-primary" @disabled(! $enabled)>Queue</button>
+    </div>
+</form>
 
 @if ($pv = session('preview'))
     <div class="card mt-4 p-5">

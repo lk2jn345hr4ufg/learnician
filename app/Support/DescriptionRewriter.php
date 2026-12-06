@@ -17,6 +17,29 @@ class DescriptionRewriter
 {
     private const LANGUAGE_NAMES = ['en' => 'English', 'uk' => 'Ukrainian', 'ru' => 'Russian', 'he' => 'Hebrew'];
 
+    /** Models that answered 404 in this process (not retried). */
+    private array $dead = [];
+
+    private function call(string $model, array $payload): \Illuminate\Http\Client\Response
+    {
+        return Http::timeout(config('ai.gemini.timeout', 90))
+            ->withHeaders(['x-goog-api-key' => config('ai.gemini.key')])
+            ->retry(3, 3000, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException
+                || in_array(optional($e->response ?? null)->status(), [429, 500, 502, 503, 504], true), throw: false)
+            ->post(rtrim(config('ai.gemini.endpoint'), '/') . "/models/{$model}:generateContent", $payload);
+    }
+
+    /** Save the working model (and its prices) as the admin setting. */
+    private function switchModel(string $model): void
+    {
+        $known = config('ai.models')[$model] ?? [];
+        \App\Models\Setting::put('ai.gemini.model', $model);
+        \App\Models\Setting::put('ai.gemini.price_input', (float) ($known['in'] ?? config('ai.gemini.price_input')));
+        \App\Models\Setting::put('ai.gemini.price_output', (float) ($known['out'] ?? config('ai.gemini.price_output')));
+        config(['ai.gemini.model' => $model, 'ai.gemini.price_input' => $known['in'] ?? null, 'ai.gemini.price_output' => $known['out'] ?? null]);
+        \Illuminate\Support\Facades\Log::warning("Gemini: switched to {$model} (previous model is not available for this key)");
+    }
+
     public function enabled(): bool
     {
         return (string) config('ai.gemini.key') !== '';
@@ -41,11 +64,29 @@ class DescriptionRewriter
                 throw new RuntimeException('No original description to rewrite');
             }
 
-            $response = Http::timeout(config('ai.gemini.timeout', 90))
-                ->withHeaders(['x-goog-api-key' => config('ai.gemini.key')])
-                ->retry(3, 3000, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException
-                    || in_array(optional($e->response ?? null)->status(), [429, 500, 502, 503, 504], true), throw: false)
-                ->post(rtrim(config('ai.gemini.endpoint'), '/') . "/models/{$model}:generateContent", $this->payload($m, $source, $locales));
+            $payload = $this->payload($m, $source, $locales);
+            $response = $this->call($model, $payload);
+
+            // Model retired / closed to this key (HTTP 404) → try the next cheapest known model and remember it.
+            if ($response->status() === 404) {
+                foreach (array_keys(config('ai.models', [])) as $next) {
+                    if ($next === $model || in_array($next, $this->dead, true)) {
+                        continue;
+                    }
+                    $this->dead[] = $model;
+                    $try = $this->call($next, $payload);
+                    if ($try->status() === 404) {
+                        $model = $next;
+                        continue;
+                    }
+                    if ($try->successful()) {
+                        $this->switchModel($next);
+                        $model = $next;
+                    }
+                    $response = $try;
+                    break;
+                }
+            }
 
             if (! $response->successful()) {
                 throw new RuntimeException('Gemini HTTP ' . $response->status() . ': ' . mb_substr((string) ($response->json('error.message') ?? $response->body()), 0, 300));
@@ -163,23 +204,27 @@ TXT;
         ]);
     }
 
-    /** Listings that need a (re)write: new or changed originals, published only. */
-    public function candidates(string $type = 'all', ?int $limit = null): \Illuminate\Support\Collection
+    /**
+     * Listings to (re)write: new or changed originals; published only.
+     * $developerId — only this developer/agency; $force — also ones already rewritten (never locked ones).
+     */
+    public function candidates(string $type = 'all', ?int $limit = null, ?int $developerId = null, bool $force = false): \Illuminate\Support\Collection
     {
         $limit ??= config('ai.batch', 50);
         $out = collect();
         foreach (['project' => Project::class, 'property' => Property::class] as $key => $class) {
-            if (! in_array($type, ['all', $key], true)) {
+            if (! in_array($type, ['all', $key], true) || $out->count() >= $limit) {
                 continue;
             }
             $class::query()
                 ->when(config('ai.only_published'), fn ($q) => $q->where('status', 'published'))
+                ->when($developerId, fn ($q) => $q->where('developer_id', $developerId))
                 ->where('ai_locked', false)->whereNotNull('description')
                 ->with(array_merge(['country', 'city', 'type'], $key === 'property' ? ['project'] : []))
                 ->orderBy('id')
-                ->chunk(200, function ($chunk) use (&$out, $limit) {
+                ->chunk(200, function ($chunk) use (&$out, $limit, $force) {
                     foreach ($chunk as $m) {
-                        if ($m->needsRewrite()) {
+                        if ($force ? $m->canRewrite() : $m->needsRewrite()) {
                             $out->push($m);
                         }
                         if ($out->count() >= $limit) {
@@ -190,5 +235,18 @@ TXT;
         }
 
         return $out->take($limit);
+    }
+
+    /**
+     * Put listings on the queue in jobs of 5 (≈30 s each, below the queue's 90 s retry_after; the cron's queue worker runs them; a web request can't run for an hour).
+     * @return int number of listings queued
+     */
+    public function queue(\Illuminate\Support\Collection $items): int
+    {
+        foreach ($items->chunk(5) as $chunk) {
+            \App\Jobs\RewriteListings::dispatch($chunk->map(fn ($m) => $m->getMorphClass() . ':' . $m->id)->values()->all());
+        }
+
+        return $items->count();
     }
 }

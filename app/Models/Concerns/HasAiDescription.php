@@ -48,16 +48,15 @@ trait HasAiDescription
         return sha1(preg_replace('/\s+/u', ' ', trim(strip_tags($this->sourceDescription()))));
     }
 
+    /** Has an original long enough and isn't hand-edited (locked). */
+    public function canRewrite(): bool
+    {
+        return ! $this->ai_locked && mb_strlen(strip_tags($this->sourceDescription())) >= config('ai.min_chars', 80);
+    }
+
     /** New or changed original, long enough, not hand-edited. */
     public function needsRewrite(): bool
     {
-        if ($this->ai_locked) {
-            return false;
-        }
-        if (mb_strlen(strip_tags($this->sourceDescription())) < config('ai.min_chars', 80)) {
-            return false;
-        }
-
-        return $this->ai_source_hash !== $this->sourceHash();
+        return $this->canRewrite() && $this->ai_source_hash !== $this->sourceHash();
     }
 }
