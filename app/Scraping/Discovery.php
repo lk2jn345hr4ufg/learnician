@@ -98,7 +98,7 @@ class Discovery
     /** @return list<string> */
     private function fromListing(array $config, string $baseUrl, array &$log): array
     {
-        $queue = (array) ($config['start_urls'] ?? [$baseUrl]);
+        $queue = (array) ($config['start_urls'] ?? $config['url'] ?? [$baseUrl]);      // "url" accepted as a single start page
         $maxPages = (int) ($config['max_pages'] ?? 20);
         $seen = [];
         $out = [];

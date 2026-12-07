@@ -282,7 +282,7 @@ class ScrapeSourceSeeder extends Seeder
                 'entity' => 'project',
                 'notes' => 'Current projects from the /projects/ page. The h1 holds name + stage + completion ("AMBER RESIDENCES  Under Construction  Completion year 2027"). Units: a plain <table> (Apartment No. | Price (€) | Bedrooms | …) where the price column says AVAILABLE/SOLD or a price. Gallery: .gallery-swiper (floor plans in .plans-swiper are skipped). Map: Google Maps embed.',
                 'discovery' => [
-                    'type' => 'listing', 'url' => 'https://africanosproperties.com/projects/',
+                    'type' => 'listing', 'start_urls' => ['https://africanosproperties.com/projects/'],
                     'link_selector' => 'a[href*="/project/"]',
                     'include' => '#africanosproperties\.com/project/[^/]+/?$#',
                     'exclude' => '#/project/(land|plot|commercial|livadia-commercial|.*-shops?)\b#',

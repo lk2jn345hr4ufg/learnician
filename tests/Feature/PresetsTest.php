@@ -577,6 +577,16 @@ HTML;
         $this->assertFalse($disc->matches('https://africanosproperties.com/project/livadia-commercial-shops/', $source->discovery));
         $this->assertFalse($disc->matches('https://africanosproperties.com/projects/', $source->discovery));
 
+        // discovery reads the /projects/ page (not the home page)
+        config(['scraper.delay_ms' => 0]);
+        \Illuminate\Support\Facades\Http::fake([
+            'africanosproperties.com/robots.txt' => \Illuminate\Support\Facades\Http::response("User-agent: *\nDisallow:\n"),
+            'africanosproperties.com/projects/' => \Illuminate\Support\Facades\Http::response('<html><body><a href="https://africanosproperties.com/project/amber-residences-under-study-completion-december-2027/">Amber</a> <a href="/project/ruby-residences/">Ruby</a> <a href="/project/land-near-golden-bay-beach/">Land</a> <a href="/projects/">All</a></body></html>'),
+            '*' => \Illuminate\Support\Facades\Http::response('<html><body>home</body></html>'),
+        ]);
+        $found = $disc->discover($source->discovery, $source->base_url)['urls'];
+        $this->assertSame(['https://africanosproperties.com/project/amber-residences-under-study-completion-december-2027/', 'https://africanosproperties.com/project/ruby-residences/'], array_values($found));
+
         $url = 'https://africanosproperties.com/project/amber-residences-under-study-completion-december-2027/';
         $d = app(Extractor::class)->extract($this->africanosPage(), $url, $source->extraction);
 
