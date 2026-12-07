@@ -57,6 +57,10 @@ class ScrapeSourceSeeder extends Seeder
     private function presets(): array
     {
         $status = fn (array $labels) => ['label' => $labels, 'map' => self::SOLD_MAP, 'default' => 'available'];
+        // Africanos: paragraphs between the "Project Details" and "Project Location"/"Additional Info" headings
+        $afHead = '*[self::h1 or self::h2 or self::h3 or self::h4]';
+        $afPath = "//p[string-length(normalize-space()) > 80][preceding::{$afHead}[normalize-space()='Project Details']][following::{$afHead}[normalize-space()='Additional Info' or normalize-space()='Project Location']]";
+        $afDesc = 'xpath:' . $afPath;
         // value of a <dt> in a fact list (case-insensitive): <dt>Price Range</dt><dd>€180k - €400k</dd>
         $dlFact = fn (array $labels) => "xpath://dl[contains(@class,'studio-facts')]//dt[" . implode(' or ', array_map(
             fn ($l) => "translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')='{$l}'", $labels)) . ']/following-sibling::dd[1]';
@@ -268,6 +272,33 @@ class ScrapeSourceSeeder extends Seeder
                         'selector' => "xpath://div[contains(@class,'section-hero-card__specification-key')][normalize-space()='Available lots']/following-sibling::div[1]",
                         'regex' => '^\s*(0)\s*(?:of|из)', 'map' => ['0' => 'sold'], 'strict' => true,
                     ],
+                ],
+            ],
+
+            // Larnaca developer (WordPress). /projects/ lists the current projects (the sitemap also has old plots/land).
+            'africanos-properties' => [
+                'default_city' => 'larnaca',
+                'website' => 'https://africanosproperties.com',
+                'entity' => 'project',
+                'notes' => 'Current projects from the /projects/ page. The h1 holds name + stage + completion ("AMBER RESIDENCES  Under Construction  Completion year 2027"). Units: a plain <table> (Apartment No. | Price (€) | Bedrooms | …) where the price column says AVAILABLE/SOLD or a price. Gallery: .gallery-swiper (floor plans in .plans-swiper are skipped). Map: Google Maps embed.',
+                'discovery' => [
+                    'type' => 'listing', 'url' => 'https://africanosproperties.com/projects/',
+                    'link_selector' => 'a[href*="/project/"]',
+                    'include' => '#africanosproperties\.com/project/[^/]+/?$#',
+                    'exclude' => '#/project/(land|plot|commercial|livadia-commercial|.*-shops?)\b#',
+                ],
+                'extraction' => [
+                    // "SOLD OUT – Marina Home Residences – Under Construction – Completion year 2027"
+                    'title' => ['selector' => 'h1', 'regex' => '(?i)^(?:sold\s*out\s*[–—-]\s*)?(.+?)(?:\s+[–—-]\s|\s+(?:under|completed|coming|ready|pre-?construction)\b|$)', 'type' => 'title'],
+                    'construction_status' => ['selector' => 'h1', 'regex' => '(?i)(under\s+construction|under\s+study|pre-?construction|completed|coming\s+soon|ready)', 'strict' => true],
+                    'completion_date' => ['selector' => 'h1', 'regex' => '(?i)completion(?:\s+year)?\s+(.*\d{4})', 'type' => 'date', 'strict' => true],
+                    'sale_status' => ['selector' => 'h1', 'regex' => '(?i)(sold\s*out)', 'map' => ['sold' => 'sold'], 'strict' => true],
+                    // the description names the area: "…located in the Agios Nikolaos area of Larnaca" (villages like Kiti → default Larnaca)
+                    'city' => ['selector' => 'xpath:(' . $afPath . ')[1]', 'regex' => '\b(Larnaca|Larnaka|Nicosia|Limassol|Paphos|Ayia Napa|Protaras|Paralimni)\b', 'strict' => true],
+                    'description' => ['selector' => $afDesc, 'type' => 'html', 'join' => true, 'strict' => true],
+                    'images' => ['selector' => '.gallery-swiper img', 'attr' => 'src|data-src', 'multiple' => true, 'strict' => true],
+                    'units' => ['table' => 'auto'],
+                    'price' => ['strict' => true],                     // from the units (most tables show only AVAILABLE/SOLD)
                 ],
             ],
 

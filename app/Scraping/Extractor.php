@@ -335,6 +335,11 @@ class Extractor
                         default => $v,
                     };
                 }
+                // "Price" column saying SOLD / RESERVED / AVAILABLE instead of a number
+                if (! isset($row['sale_status']) && ($pi = array_search('price', $map, true)) !== false
+                    && ($pv = $vals[$pi] ?? '') !== '' && ! preg_match('/\d/', $pv) && preg_match('/\pL{3,}/u', $pv)) {
+                    $row['sale_status'] = self::unitStatus($pv);
+                }
                 $row = array_filter($row, fn ($v) => $v !== null && $v !== '');
                 if ($row) {
                     $rows[] = $row;

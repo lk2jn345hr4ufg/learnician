@@ -136,6 +136,7 @@ class DatabaseSeeder extends Seeder
             ['PROSPECTA DEVELOPMENT', '901-prospecta-development', null],
             ['Property Gallery', '477-property-gallery', 'https://cypruspropertygallery.com'],
             ['Antaria Homes', 'antaria-homes', 'https://antariahomes.com'],   // agency: resells several developers' projects
+            ['Africanos Properties', 'africanos-properties', 'https://africanosproperties.com'],   // Larnaca
         ];
         foreach ([['Qazaq Stroy', '465-qazaq-stroy'], ['BI Group', '607-bi-group'], ['Bazis-A', '797-bazis-a'],
             ['Exclusive Qurylys', '827-exclusive-qurylys'], ['SABA Group', '866-saba-group-kz']] as $i => [$name, $slug]) {

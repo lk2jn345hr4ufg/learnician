@@ -543,4 +543,76 @@ HTML;
             'rewrite' => ['#^(https?://antariahomes\.com)/project/#' => '$1/en/project/']];
         $this->assertSame(['https://antariahomes.com/en/project/rays/'], app(\App\Scraping\Discovery::class)->discover($cfg, 'https://antariahomes.com')['urls']);
     }
+
+    private function africanosPage(): string
+    {
+        $rows = [['304', 'AVAILABLE', '2', '3', '82', '18', '–', '70', 'YES'], ['303', 'SOLD', '1', '2', '53', '18', '68', '', 'YES'],
+            ['302', '€245,000', '1', '1', '54', '16', '', '', 'YES'], ['201', 'RESERVED', '2', '2', '83', '22', '', '', 'YES']];
+        $tr = fn ($r) => '<tr>' . implode('', array_map(fn ($c) => "<td>$c</td>", $r)) . '</tr>';
+        $img = fn ($f) => "<div class=\"swiper-slide\"><img decoding=\"async\" src=\"https://africanosproperties.com/wp-content/uploads/2025/03/{$f}-1024x683.jpg\"></div>";
+
+        return '<html><head><title>Amber Residences - Africanos Properties</title></head><body>
+<header><nav><a href="/projects/">Projects</a></nav></header>
+<main><h1>AMBER RESIDENCES – Under Construction – Completion year 2027</h1>
+<h2>Project Details</h2>
+<p>Amber Residences is a new residential project under development by Africanos Property Developers, located in the prestigious Agios Nikolaos area of Larnaca. Just 3 km from Finikoudes Beach.</p>
+<p>The project will feature 12 spacious apartments across three floors, including one- and two-bedroom units, all designed with functional layouts and premium finishes.</p>
+<p><a href="/brochure.pdf">DOWNLOAD BROCHURE</a></p>
+<h3>Project Gallery</h3>
+<div class="swiper gallery-swiper"><div class="swiper-wrapper">' . $img('pt2302_ext_0007') . $img('pt2302_ext_0006') . '</div></div>
+<h3>Architectural Plans</h3><div class="swiper plans-swiper"><div class="swiper-wrapper">' . $img('plan_first_floor') . '</div></div>
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Apartment No.</th><th>Price (€)</th><th>Bedrooms</th><th>Bathrooms</th><th>Internal Covered Area (m2)</th><th>Covered Balconies (m2)</th><th>Uncovered Balconies (m2)</th><th>Roof Garden (m2)</th><th>Parking</th></tr></thead><tbody>'
+            . implode('', array_map($tr, $rows)) . '</tbody></table></figure>
+<h3>Project Location</h3><iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3262.1!2d33.6201!3d34.9089!2m3!1f0!2f0!3f0"></iframe>
+<h3>Additional Info</h3><p>First time buyers who purchase a property for permanent residence are entitled to a lower VAT rate of 5% subject to approval of the Cyprus VAT office.</p>
+</main><footer>Africanos Properties</footer></body></html>';
+    }
+
+    public function test_africanos_project_page(): void
+    {
+        $source = $this->source('africanos-properties');
+        $disc = app(\App\Scraping\Discovery::class);
+        $this->assertTrue($disc->matches('https://africanosproperties.com/project/amber-residences-under-study-completion-december-2027/', $source->discovery));
+        $this->assertFalse($disc->matches('https://africanosproperties.com/project/land-near-golden-bay-beach/', $source->discovery));
+        $this->assertFalse($disc->matches('https://africanosproperties.com/project/livadia-commercial-shops/', $source->discovery));
+        $this->assertFalse($disc->matches('https://africanosproperties.com/projects/', $source->discovery));
+
+        $url = 'https://africanosproperties.com/project/amber-residences-under-study-completion-december-2027/';
+        $d = app(Extractor::class)->extract($this->africanosPage(), $url, $source->extraction);
+
+        $this->assertSame('Amber Residences', $d['title']);
+        $this->assertNotSame('sold', $d['sale_status'] ?? null);
+        $sold = app(Extractor::class)->extract(str_replace('<h1>AMBER RESIDENCES – Under Construction', '<h1>SOLD OUT – Marina Home Residences – Under Construction', $this->africanosPage()), $url, $source->extraction);
+        $this->assertSame('Marina Home Residences', $sold['title']);
+        $this->assertSame('sold', $sold['sale_status']);
+        $this->assertSame('Under Construction', $d['construction_status']);
+        $this->assertStringStartsWith('2027', (string) $d['completion_date']);
+        $this->assertSame('Larnaca', $d['city']);
+        $this->assertStringContainsString('Agios Nikolaos area of Larnaca', $d['description']);
+        $this->assertStringContainsString('12 spacious apartments', $d['description']);
+        $this->assertStringNotContainsString('VAT', $d['description']);
+        $this->assertSame([
+            'https://africanosproperties.com/wp-content/uploads/2025/03/pt2302_ext_0007.jpg',
+            'https://africanosproperties.com/wp-content/uploads/2025/03/pt2302_ext_0006.jpg',
+        ], $d['images']);                                                             // full size, no floor plans
+        $this->assertEqualsWithDelta(34.9089, $d['lat'], 0.0001);
+
+        $this->assertCount(4, $d['units']);
+        $u = collect($d['units'])->keyBy('unit');
+        $this->assertSame('available', $u['304']['sale_status']);
+        $this->assertSame(2, $u['304']['bedrooms']);
+        $this->assertEquals(82, $u['304']['area_covered']);
+        $this->assertEquals(18, $u['304']['area_veranda']);
+        $this->assertSame('sold', $u['303']['sale_status']);
+        $this->assertSame('reserved', $u['201']['sale_status']);
+        $this->assertEquals(245000, $u['302']['price']);
+
+        $run = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
+        $project = app(\App\Scraping\Applier::class)->approve(app(\App\Scraping\ScrapeRunner::class)->store($source, $run, $url, $d))->fresh();
+        $this->assertSame('larnaca', $project->city->slug['en']);
+        $this->assertSame('africanos-properties', $project->developer->slug);
+        $this->assertSame('in_progress', $project->construction_status);
+        $this->assertEquals(245000, $project->price_from);
+        $this->assertSame(4, $project->properties()->count());
+    }
 }
