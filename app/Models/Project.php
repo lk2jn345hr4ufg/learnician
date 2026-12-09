@@ -47,11 +47,14 @@ class Project extends Model
         if ($units->isEmpty()) {
             return;
         }
+        // units without prices (or a partial list) must not wipe what the project page itself says
+        $minB = $units->min('bedrooms');
+        $maxB = $units->max('bedrooms');
         $this->forceFill([
-            'price_from' => $units->min('price'),
-            'price_to' => $units->max('price'),
-            'bedrooms_min' => $units->min('bedrooms'),
-            'bedrooms_max' => $units->max('bedrooms'),
+            'price_from' => $units->min('price') ?? $this->price_from,
+            'price_to' => $units->max('price') ?? $this->price_to,
+            'bedrooms_min' => $minB === null ? $this->bedrooms_min : ($this->bedrooms_min === null ? $minB : min($minB, $this->bedrooms_min)),
+            'bedrooms_max' => $maxB === null ? $this->bedrooms_max : max($maxB, (int) $this->bedrooms_max),
         ])->save();
     }
 }

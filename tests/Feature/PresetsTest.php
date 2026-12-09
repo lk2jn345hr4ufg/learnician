@@ -377,59 +377,75 @@ HTML;
             ->assertSee('5,844')->assertSee('Infinity pool')->assertSee('Airport')->assertSee('10 km');
     }
 
+    private function oliasPage(array $vmOverrides = []): string
+    {
+        $vm = array_replace([
+            'slug' => 'arbeo-park', 'name' => 'Arbeo Park',
+            'tagline' => 'Elegant one- and two-bedroom luxury apartments in Anavargos.',
+            'location' => 'Anavargos, Paphos, Cyprus', 'mapsUrl' => 'https://maps.google.com/?q=Anavargos%2C%20Paphos%20Cyprus',
+            'type' => 'Apartment', 'status' => '12 units left', 'price' => '€285,000', 'priceNote' => 'Purchase',
+            'keyFacts' => [['label' => 'Status', 'value' => '12 Units left'], ['label' => 'Grundstück', 'value' => '⚠ DATEN FEHLEN']],
+            'about' => ['headline1' => '⚠ DATA MISSING — add headline.', 'text' => 'We are pleased to present Arbeo Park, a new residential development featuring luxury apartments designed with contemporary architecture and refined finishes.'],
+            'units' => [['name' => 'A101', 'plots' => '⚠ DATA MISSING', 'bedrooms' => 1, 'sqm' => 54], ['name' => '⚠ DATA MISSING', 'plots' => '⚠ DATA MISSING', 'bedrooms' => 0, 'sqm' => 0]],
+            'features' => ['Underfloor heating', '⚠ DATA MISSING — add features'],
+            'amenities' => ['Communal pool'],
+            'assets' => ['cover' => '/properties/arbeo-park/cover.jpg', 'galleryDir' => '/properties/arbeo-park/gallery/'],
+        ], $vmOverrides);
+        $flight = '0:["$","$L10",null,{"vm":' . json_encode($vm, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '}]' . "\n";
+        [$p1, $p2] = [substr($flight, 0, 120), substr($flight, 120)];            // split over two pushes, like Next.js does
+        $push = fn ($chunk) => '<script>self.__next_f.push([1,' . json_encode($chunk, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '])</script>';
+        $img = fn ($f) => '<img alt="" src="/_next/image?url=%2Fproperties%2Farbeo-park%2Fgallery%2F' . $f . '.jpg%3Fv%3D1795662107&amp;w=1920&amp;q=75">';
+
+        return '<html><head><title>Arbeo Park: Luxury Apartments in Anavargos | OLIAS</title><meta property="og:image" content="https://www.oliashomes.com/og/logo.png"></head><body>
+<header><img src="/logo.svg" alt="Olias"></header>
+<main><section class="bg-dark-bg"><h1>Arbeo Park</h1><p>Anavargos, Paphos, Cyprus</p><p>1–3 bedrooms · 28 units</p><p>Elegant one- and two-bedroom luxury apartments in Anavargos.</p></section>
+<section><h2>Gallery</h2>' . $img('01') . $img('02') . $img('03') . '</section>
+<section><img src="/team/charis.jpg"></section></main>
+<script>self.__next_f.push([0])</script>' . $push($p1) . $push($p2) . '</body></html>';
+    }
+
     public function test_olias_project_page(): void
     {
-        $img = fn ($f) => '/_next/image?url=%2Fproperties%2Fvelaro-homes%2F' . $f . '%3Fv%3D1795662109&amp;w=3840&amp;q=75&amp;dpl=dpl_2NZp';
-        $html = <<<HTML
-<html><head><title>Velaro Homes: High-End Villas at Sea Caves | OLIAS</title>
-<meta name="description" content="Exclusive high-end villas at Sea Caves: superior craftsmanship &amp; premium materials ✓ sea views ✓ private pool ➤ View now!">
-<meta property="og:image" content="https://www.oliashomes.com/properties/velaro-homes/cover.jpg"></head><body>
-<header><nav><a href="/en/properties/villas">Villas</a></nav><img src="/_next/image?url=%2Flogo.svg&amp;w=256&amp;q=75"></header>
-<section><h1>Velaro Homes</h1><img src="{$img('gallery%2F01.jpg')}" alt=""><img src="{$img('gallery%2F02.jpg')}" alt=""></section>
-<section><span>The project</span>
- <p>Velaro Homes is a collection of 19 high-end villas above the Sea Caves, combining contemporary architecture with high-performance living.</p>
- <p>Each villa is laid out on two levels with private bedroom areas, a private pool and uninterrupted sea views.</p>
- <div><div><span>Location</span><span>Sea Caves, Paphos, Cyprus</span></div><div><span>Units</span><span>19</span></div>
- <div><span>Bedrooms</span><span>3–4</span></div><div><span>Type</span><span>High-End Luxury Villas</span></div></div>
-</section>
-<section><span>Gallery</span><img src="{$img('gallery%2F03.jpg')}"><img src="{$img('gallery%2F01.jpg')}"></section>
-<section><h2>The master plan of your villa.</h2><p>On request</p></section>
-<section><h2>Everything essential within minutes.</h2><p>Beaches, schools and the airport are a short distance away. From €1,000 deposit.</p>
-<a href="https://maps.google.com/?q=Paphos%20Cyprus">Open in Google Maps →</a></section>
-<section><h2>Team</h2><img src="/_next/image?url=%2Fteam%2Fceo.jpg&amp;w=640&amp;q=75"></section>
-<footer>© 2026 OLIAS</footer></body></html>
-HTML;
         $source = $this->source('745-olias-homes');
-        $d = app(Extractor::class)->extract($html, 'https://www.oliashomes.com/en/properties/velaro', $source->extraction);
+        $url = 'https://www.oliashomes.com/en/properties/arbeo-park';
+        $disc = app(\App\Scraping\Discovery::class);
+        $this->assertTrue($disc->matches($url, $source->discovery));
+        $this->assertFalse($disc->matches('https://www.oliashomes.com/en/properties/villas', $source->discovery));
+        $this->assertFalse($disc->matches('https://www.oliashomes.com/de/properties/arbeo-park', $source->discovery));
 
-        $this->assertSame('Velaro Homes', $d['title']);
-        $this->assertSame('Sea Caves, Paphos, Cyprus', $d['city']);
-        $this->assertSame(19, $d['units_total']);
-        $this->assertSame(3, $d['bedrooms']);
-        $this->assertSame(4, $d['bedrooms_max']);
-        $this->assertSame('High-End Luxury Villas', $d['type']);
-        $this->assertArrayNotHasKey('price', $d);                         // "€1,000 deposit" must not become the price
-        $this->assertStringContainsString('19 high-end villas above the Sea Caves', $d['description']);
-        $this->assertStringContainsString('private pool', $d['description']);
+        $d = app(Extractor::class)->extract($this->oliasPage(), $url, $source->extraction);
+
+        $this->assertSame('Arbeo Park', $d['title']);
+        $this->assertSame('Anavargos, Paphos, Cyprus', $d['city']);
+        $this->assertSame('Apartment', $d['type']);
+        $this->assertEquals(285000, $d['price']);
+        $this->assertSame('available', $d['sale_status']);
+        $this->assertSame(28, $d['units_total']);
+        $this->assertEquals(1, $d['bedrooms']);
+        $this->assertSame(3, $d['bedrooms_max']);
+        $this->assertStringContainsString('contemporary architecture', $d['description']);
+        $this->assertSame(['Underfloor heating', 'Communal pool'], $d['features']);           // placeholders dropped
         $this->assertSame([
-            'https://www.oliashomes.com/properties/velaro-homes/cover.jpg',
-            'https://www.oliashomes.com/properties/velaro-homes/gallery/01.jpg',
-            'https://www.oliashomes.com/properties/velaro-homes/gallery/02.jpg',
-            'https://www.oliashomes.com/properties/velaro-homes/gallery/03.jpg',
+            'https://www.oliashomes.com/properties/arbeo-park/gallery/01.jpg',
+            'https://www.oliashomes.com/properties/arbeo-park/gallery/02.jpg',
+            'https://www.oliashomes.com/properties/arbeo-park/gallery/03.jpg',
         ], $d['images']);
+        $this->assertEquals([['unit' => 'A101', 'bedrooms' => 1, 'area_covered' => 54]], $d['units']);
 
-        $runner = app(\App\Scraping\ScrapeRunner::class);
+        // other states
+        $x = fn ($o) => app(Extractor::class)->extract($this->oliasPage($o), $url, $source->extraction);
+        $this->assertSame('sold', $x(['status' => 'Sold out'])['sale_status']);
+        $soon = $x(['status' => 'Launch soon', 'price' => 'Ab €420,000']);
+        $this->assertSame('planned', $soon['construction_status']);
+        $this->assertEquals(420000, $soon['price']);
+        $this->assertNull($x(['price' => 'Auf Anfrage'])['price'] ?? null);
+
         $run = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
-        $project = app(\App\Scraping\Applier::class)->approve($runner->store($source, $run, 'https://www.oliashomes.com/en/properties/velaro', $d))->fresh();
-        $this->assertSame('peyia', $project->city->slug['en']);            // Sea Caves is in Peyia
-        $this->assertSame('new-build-villas', $project->type->slug['en']);
-        $this->assertSame(19, $project->units_total);
-        $this->assertSame(3, $project->bedrooms_min);
-        $this->assertSame(4, $project->bedrooms_max);
-        $this->assertCount(4, $project->images);
-
-        $this->withoutVite();
-        $this->get("/cyprus/en/project/{$project->routeSlug()}")->assertOk()->assertSee('3–4')->assertSee('19');
+        $project = app(\App\Scraping\Applier::class)->approve(app(\App\Scraping\ScrapeRunner::class)->store($source, $run, $url, $d))->fresh();
+        $this->assertSame('paphos-en', $project->city->slug['en']);
+        $this->assertSame('apartments', $project->type->slug['en']);
+        $this->assertSame(28, $project->units_total);
+        $this->assertEquals(285000, $project->price_from);
     }
 
     private function antariaPage(): string

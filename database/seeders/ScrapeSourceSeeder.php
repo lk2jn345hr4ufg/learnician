@@ -201,32 +201,27 @@ class ScrapeSourceSeeder extends Seeder
                 'default_city' => 'paphos-en',
                 'website' => 'https://www.oliashomes.com',
                 'entity' => 'project',
-                'notes' => 'Next.js site. /en/properties/{slug} = project. Facts are label/value pairs (Location, Units, Bedrooms "3–4", Type). Prices and per-unit data are not published. Photos come through /_next/image and are unwrapped to the originals (/properties/{project}/gallery/NN.jpg).',
-                'discovery' => [
-                    'type' => 'sitemap', 'url' => 'https://www.oliashomes.com/sitemap.xml',
-                    'include' => '#/en/properties/[^/?\#]+/?$#', 'exclude' => '#/en/properties/(villas|apartments|commercial|all)/?$#',
-                ],
+                'notes' => 'Next.js site: every project page embeds its data as JSON ("vm" object in the self.__next_f flight data) — read with "rsc" rules. Fields not filled in their CMS hold placeholders ("⚠ DATA MISSING") which are ignored. Hero line "1–3 bedrooms · 28 units"; photos via /_next/image (unwrapped to /properties/{slug}/gallery/NN.jpg). Prices "Ab €475,000" (= from), "Auf Anfrage" (= on request).',
+                'discovery' => ['type' => 'sitemap', 'url' => 'https://www.oliashomes.com/sitemap.xml',
+                    'include' => '#/en/properties/[^/?\#]+/?$#', 'exclude' => '#/en/properties/(villas|apartments|penthouses|commercial|all)/?$#'],
                 'extraction' => [
-                    'title' => 'h1',
-                    'city' => ['label' => ['Location'], 'strict' => true],
-                    'address' => ['label' => ['Location'], 'strict' => true],
-                    'units_total' => ['label' => ['Units'], 'strict' => true],
-                    'bedrooms' => ['label' => ['Bedrooms'], 'strict' => true],
-                    'bedrooms_max' => ['label' => ['Bedrooms'], 'regex' => '\d+\s*[–—-]\s*(\d+)', 'strict' => true],
-                    'type' => ['label' => ['Type'], 'strict' => true],
-                    // project photos only (cover + gallery), not team photos/logos
-                    'images' => ['selector' => 'meta[property="og:image"], img[src*="%2Fproperties%2F"], img[src^="/properties/"]', 'attr' => 'content|src', 'multiple' => true],
-                    // text between the "The project" label and the "Gallery" label; falls back to the meta description
-                    'description' => [
-                        'selector' => "xpath://*[normalize-space(text())='The project']/following::p[following::*[normalize-space(text())='Gallery']]",
-                        'type' => 'html', 'join' => true,
-                    ],
-                    'sale_status' => ['strict' => true],
-                    'price' => ['strict' => true],
+                    'title' => ['rsc' => 'vm.name', 'strict' => true],
+                    'city' => ['rsc' => 'vm.location', 'strict' => true],            // "Anavargos, Paphos, Cyprus"
+                    'address' => ['rsc' => 'vm.location', 'strict' => true],
+                    'type' => ['rsc' => 'vm.type', 'strict' => true],                // Villa / Apartment / Penthouse
+                    'price' => ['rsc' => 'vm.price', 'type' => 'price', 'strict' => true],
+                    // "12 units left" / "Available" / "Launch soon" / "Sold out"
+                    'sale_status' => ['rsc' => 'vm.status', 'map' => ['sold' => 'sold'], 'default' => 'available'],
+                    'construction_status' => ['rsc' => 'vm.status', 'map' => ['launch soon' => 'planned', 'coming soon' => 'planned'], 'strict' => true],
+                    'units_total' => ['selector' => "xpath://*[text()[contains(., ' units')]]", 'regex' => '(\d+)\s+units', 'type' => 'int', 'strict' => true],
+                    'bedrooms' => ['selector' => "xpath://*[text()[contains(., 'bedroom')]]", 'regex' => '(\d+)(?:\s*[–—-]\s*\d+)?\s+bedrooms?', 'strict' => true],
+                    'bedrooms_max' => ['selector' => "xpath://*[text()[contains(., 'bedroom')]]", 'regex' => '\d+\s*[–—-]\s*(\d+)\s+bedrooms', 'type' => 'int', 'strict' => true],
+                    'description' => ['rsc' => 'vm.about.text', 'type' => 'html', 'strict' => true],
+                    'features' => ['rsc' => ['vm.features', 'vm.amenities'], 'multiple' => true, 'strict' => true],
+                    'images' => ['selector' => 'img[src*="%2Fproperties%2F"], img[src^="/properties/"]', 'attr' => 'src', 'multiple' => true, 'strict' => true],
+                    'units' => ['rsc' => 'vm.units', 'fields' => ['unit' => 'name', 'bedrooms' => 'bedrooms', 'area_covered' => 'sqm', 'area_plot' => 'plots', 'price' => 'price', 'sale_status' => 'status']],
                 ],
             ],
-
-            // Agency, not a developer: resells projects of many developers (the developer is not named on its pages).
             'antaria-homes' => [
                 'website' => 'https://antariahomes.com',
                 'entity' => 'project',

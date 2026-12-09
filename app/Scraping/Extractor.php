@@ -38,8 +38,14 @@ class Extractor
     ];
 
     /** @return array<string,mixed> */
+    /** Raw HTML of the page being extracted (for Next.js "rsc" rules). */
+    private string $html = '';
+    private ?string $rscText = null;
+
     public function extract(string $html, string $url, array $rules = []): array
     {
+        $this->html = $html;
+        $this->rscText = null;
         $crawler = new Crawler($html, $url);
         $ld = $this->jsonLd($crawler);
         $data = [];
@@ -58,7 +64,9 @@ class Extractor
         }
 
         if (! empty($rules['units'])) {
-            $units = $this->unitsTable($crawler, (array) $rules['units']);
+            $units = ! empty($rules['units']['rsc'])
+                ? $this->rscUnits((array) $rules['units'])
+                : $this->unitsTable($crawler, (array) $rules['units']);
             if ($units) {
                 $data['units'] = $units;
             }
@@ -101,6 +109,14 @@ class Extractor
 
         if (array_key_exists('value', $rule)) {
             $raw = [$rule['value']];
+        } elseif (! empty($rule['rsc'])) {
+            // Next.js App Router data: {"rsc": "vm.price"} — dot path into the JSON object embedded in the page
+            $raw = [];
+            foreach ((array) $rule['rsc'] as $path) {              // several paths are merged: ["vm.features", "vm.amenities"]
+                $v = $this->rsc($path);
+                $raw = array_merge($raw, is_array($v) ? array_values(array_filter($v, 'is_scalar')) : ($v === null ? [] : [$v]));
+            }
+            $raw = array_values(array_filter($raw, fn ($x) => ! self::isPlaceholder((string) $x)));
         } elseif (($rule['from'] ?? null) === 'url') {
             $raw = [$url];                           // e.g. {"from":"url","regex":"/all/[^/]+/([^/]+)/","type":"title"}
         } elseif (! empty($rule['label'])) {
@@ -420,6 +436,118 @@ class Extractor
             $row['sale_status'] = self::unitStatus($statusText . ' ' . (isset($row['price']) ? '' : $priceText));
 
             $row = array_filter($row, fn ($v) => $v !== null && $v !== '');
+            if (count(array_intersect_key($row, array_flip(['bedrooms', 'area_covered', 'price', 'unit']))) >= 2) {
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Value from the Next.js "flight" data (self.__next_f.push chunks): "vm.price", "vm.about.text", "vm.units" …
+     * The first path segment is a JSON key searched in the decoded payload; the rest is a dot path inside it.
+     */
+    public function rsc(string $path): mixed
+    {
+        if ($this->rscText === null) {
+            preg_match_all('/self\.__next_f\.push\(\[1,"((?:[^"\\\\]|\\\\.)*)"\]\)/s', $this->html, $m);
+            $this->rscText = implode('', array_map(fn ($c) => (string) json_decode('"' . $c . '"'), $m[1]));
+        }
+        [$key, $rest] = array_pad(explode('.', $path, 2), 2, null);
+        $pos = strpos($this->rscText, '"' . $key . '":');
+        if ($pos === false) {
+            return null;
+        }
+        $start = $pos + strlen($key) + 3;
+        $json = self::balancedJson($this->rscText, $start);
+        $data = $json === null ? null : json_decode($json, true);
+        if ($data === null && $json !== null && $json !== 'null') {
+            return null;
+        }
+
+        return $rest === null ? $data : data_get($data, $rest);
+    }
+
+    /** The JSON value (object/array/string/number) that starts at $start. */
+    private static function balancedJson(string $s, int $start): ?string
+    {
+        $len = strlen($s);
+        while ($start < $len && ctype_space($s[$start])) {
+            $start++;
+        }
+        if ($start >= $len) {
+            return null;
+        }
+        $open = $s[$start];
+        if ($open !== '{' && $open !== '[') {
+            return preg_match('/\G("(?:[^"\\\\]|\\\\.)*"|-?\d+(?:\.\d+)?|true|false|null)/', $s, $m, 0, $start) ? $m[1] : null;
+        }
+        $depth = 0;
+        $inStr = false;
+        for ($i = $start; $i < $len; $i++) {
+            $c = $s[$i];
+            if ($inStr) {
+                if ($c === '\\') {
+                    $i++;
+                } elseif ($c === '"') {
+                    $inStr = false;
+                }
+                continue;
+            }
+            if ($c === '"') {
+                $inStr = true;
+            } elseif ($c === '{' || $c === '[') {
+                $depth++;
+            } elseif ($c === '}' || $c === ']') {
+                if (--$depth === 0) {
+                    return substr($s, $start, $i - $start + 1);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** CMS placeholders like "⚠ DATA MISSING — add features" / "⚠ DATEN FEHLEN" are not data. */
+    public static function isPlaceholder(string $v): bool
+    {
+        return str_contains($v, '⚠') || preg_match('/DATA MISSING|DATEN FEHLEN|lorem ipsum/i', $v) === 1;
+    }
+
+    /**
+     * Units from the Next.js data: {"rsc": "vm.units", "fields": {"unit": "name", "bedrooms": "bedrooms", "area_covered": "sqm", "area_plot": "plots"}}
+     * @return list<array<string,mixed>>
+     */
+    private function rscUnits(array $rule): array
+    {
+        $list = $this->rsc($rule['rsc']);
+        if (! is_array($list)) {
+            return [];
+        }
+        $fields = $rule['fields'] ?? ['unit' => 'name', 'bedrooms' => 'bedrooms', 'bathrooms' => 'bathrooms', 'area_covered' => 'sqm', 'area_plot' => 'plot', 'price' => 'price', 'sale_status' => 'status'];
+        $rows = [];
+        foreach ($list as $u) {
+            if (! is_array($u)) {
+                continue;
+            }
+            $row = [];
+            foreach ($fields as $field => $key) {
+                $v = $u[$key] ?? null;
+                if ($v === null || $v === '' || (is_string($v) && self::isPlaceholder($v))) {
+                    continue;
+                }
+                $v = match ($field) {
+                    'bedrooms', 'bathrooms' => is_numeric($v) ? (int) $v : (preg_match('/\d+/', (string) $v, $d) ? (int) $d[0] : null),
+                    'area_covered', 'area_plot', 'area_veranda' => is_numeric($v) ? (float) $v : Normalizer::number((string) $v),
+                    'price' => is_numeric($v) ? (float) $v : Normalizer::price((string) $v),
+                    'sale_status' => self::unitStatus((string) $v),
+                    default => trim((string) $v),
+                };
+                if ($v !== null && $v !== '' && $v !== 0 && $v !== 0.0) {
+                    $row[$field] = $v;
+                }
+            }
             if (count(array_intersect_key($row, array_flip(['bedrooms', 'area_covered', 'price', 'unit']))) >= 2) {
                 $rows[] = $row;
             }
