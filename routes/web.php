@@ -86,6 +86,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('redirects/404/clear', [Admin\RedirectController::class, 'clear404'])->name('redirects.clear404');
     Route::resource('redirects', Admin\RedirectController::class)->except(['show']);
     Route::get('seo/meta', [Admin\MetaTemplateController::class, 'index'])->name('meta.index');
+    Route::post('uploads/image', [Admin\UploadController::class, 'image'])->name('uploads.image');
     Route::get('ai', [Admin\AiRewriteController::class, 'index'])->name('ai.index');
     Route::post('ai/run', [Admin\AiRewriteController::class, 'run'])->name('ai.run');
     Route::post('ai/one', [Admin\AiRewriteController::class, 'one'])->name('ai.one');

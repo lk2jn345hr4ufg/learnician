@@ -20,10 +20,10 @@ class PageController extends CrudController
     protected function fields(?Model $record): array
     {
         return [
-            ['name' => 'locale', 'type' => 'select', 'options' => ['en' => 'en', 'uk' => 'uk', 'ru' => 'ru'], 'rules' => 'required'],
+            ['name' => 'locale', 'type' => 'select', 'options' => ['en' => 'en', 'uk' => 'uk', 'ru' => 'ru', 'he' => 'he'], 'rules' => 'required'],
             ['name' => 'slug', 'help' => 'URL: /{lang}/articles/{slug}'],
             ['name' => 'title', 'rules' => 'required'],
-            ['name' => 'body', 'type' => 'textarea', 'label' => 'Body (HTML)', 'rules' => 'required', 'rows' => 20],
+            ['name' => 'body', 'type' => 'html', 'label' => 'Body', 'rules' => 'required'],
             ['name' => 'meta_description'],
             ['name' => 'is_published', 'type' => 'checkbox', 'label' => 'Published'],
         ];

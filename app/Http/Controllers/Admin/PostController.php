@@ -22,12 +22,12 @@ class PostController extends CrudController
     protected function fields(?Model $record): array
     {
         return [
-            ['name' => 'locale', 'type' => 'select', 'options' => ['en' => 'en', 'uk' => 'uk', 'ru' => 'ru'], 'rules' => 'required'],
+            ['name' => 'locale', 'type' => 'select', 'options' => ['en' => 'en', 'uk' => 'uk', 'ru' => 'ru', 'he' => 'he'], 'rules' => 'required'],
             ['name' => 'country_id', 'type' => 'select', 'label' => 'Market', 'options' => ['' => 'All'] + Country::pluck('code', 'id')->all()],
             ['name' => 'title', 'rules' => 'required|max:190'], ['name' => 'slug'],
             ['name' => 'cover', 'label' => 'Cover image URL', 'rules' => 'nullable|url'],
             ['name' => 'excerpt', 'type' => 'textarea'],
-            ['name' => 'body', 'type' => 'textarea', 'label' => 'Body (HTML)', 'rules' => 'required', 'rows' => 20],
+            ['name' => 'body', 'type' => 'html', 'label' => 'Body', 'rules' => 'required'],
             ['name' => 'meta_description', 'rules' => 'nullable|max:255'],
             ['name' => 'published_at', 'type' => 'date', 'label' => 'Publish date (empty = draft)'],
         ];

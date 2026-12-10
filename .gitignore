@@ -28,3 +28,6 @@ Thumbs.db
 # sandbox-only composer files
 composer.local.json
 composer.local.lock
+
+# images uploaded through the admin text editor live only on the server
+/public/uploads/editor

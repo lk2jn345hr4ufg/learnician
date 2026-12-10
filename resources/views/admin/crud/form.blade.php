@@ -22,7 +22,7 @@
         @php
             $name = $f['name']; $type = $f['type'] ?? 'text'; $label = $f['label'] ?? ucfirst(str_replace('_', ' ', $name));
             $value = old($name, $record->{$name});
-            $wide = in_array($type, ['tr', 'tr_textarea', 'textarea', 'lines', 'json']);
+            $wide = in_array($type, ['tr', 'tr_textarea', 'textarea', 'lines', 'json', 'html']);
         @endphp
         <div class="{{ $wide ? 'md:col-span-2' : '' }}">
             @if ($type === 'checkbox')
@@ -32,6 +32,10 @@
                 @switch($type)
                     @case('select')
                         <select name="{{ $name }}" class="input">@foreach ($f['options'] as $v => $l)<option value="{{ $v }}" @selected((string) $value === (string) $v)>{{ $l }}</option>@endforeach</select>
+                        @break
+                    @case('html')
+                        {{-- rich text editor (TinyMCE); "Source code" button for raw HTML --}}
+                        <textarea name="{{ $name }}" rows="{{ $f['rows'] ?? 20 }}" class="input font-mono text-xs" data-editor data-upload="{{ route('admin.uploads.image') }}" data-dir="{{ ($record->locale ?? null) === 'he' ? 'rtl' : 'ltr' }}">{{ $value }}</textarea>
                         @break
                     @case('textarea')
                         <textarea name="{{ $name }}" rows="{{ $f['rows'] ?? 5 }}" class="input font-mono text-xs">{{ $value }}</textarea>

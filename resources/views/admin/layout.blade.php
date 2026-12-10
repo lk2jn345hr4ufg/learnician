@@ -29,10 +29,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>@yield('title', 'Admin') — Learnician</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if (request()->routeIs('admin.posts.*', 'admin.pages.*'))
+        @vite('resources/js/admin-editor.js')
+    @endif
 </head>
 <body class="bg-slate-50 font-sans text-sm text-slate-800">
 <div class="flex min-h-screen">
