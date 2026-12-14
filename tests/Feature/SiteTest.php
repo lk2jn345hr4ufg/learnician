@@ -143,4 +143,15 @@ class SiteTest extends TestCase
         $this->get('/cyprus/en/properties')->assertOk()
             ->assertSee('href="'.route('developer', $p->developer->slug).'"', false);
     }
+
+    public function test_google_tag_manager(): void
+    {
+        config(['services.gtm' => 'GTM-K25RR92G']);
+        $this->get('/cyprus/en')->assertOk()
+            ->assertSee("'dataLayer','GTM-K25RR92G'", false)
+            ->assertSee('function gtag(){dataLayer.push(arguments);}', false)
+            ->assertSee('ns.html?id=GTM-K25RR92G', false);
+        config(['services.gtm' => null]);
+        $this->get('/cyprus/en')->assertDontSee('googletagmanager', false);
+    }
 }

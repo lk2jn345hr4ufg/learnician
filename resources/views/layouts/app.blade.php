@@ -49,10 +49,14 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @if ($gtm = config('services.gtm'))
         <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','{{ $gtm }}');</script>
+        <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());</script>
     @endif
     @stack('head')
 </head>
 <body class="min-h-screen bg-sand-50 font-sans text-slate-800 antialiased">
+@if ($gtm = config('services.gtm'))
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $gtm }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+@endif
 <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur">
     <div class="container-x flex h-16 items-center gap-6">
         <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-sea-900">
