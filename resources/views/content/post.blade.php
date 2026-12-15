@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', $post->title)
-@section('description', $post->meta_description ?: $post->excerpt)
+@section('description', $post->meta_description ?: ($post->excerpt ?? ''))
 @section('og_image', $post->cover ?? '')
 @section('content')
 <article class="container-x max-w-3xl pt-8">

@@ -28,7 +28,14 @@
     <meta name="description" content="{{ $pageDescription }}">
     @hasSection('canonical')<link rel="canonical" href="@yield('canonical')">@endif
     @yield('robots')
-    @if (request()->route()?->getName() && ! request()->routeIs('page'))
+    @if (isset($alternates))
+        {{-- pages with their own list of translations (blog posts): hreflang only when a translation exists --}}
+        @if (count($alternates) > 1)
+            @foreach ($alternates as $l => $href)
+                <link rel="alternate" hreflang="{{ $l }}" href="{{ $href }}">
+            @endforeach
+        @endif
+    @elseif (request()->route()?->getName() && ! request()->routeIs('page'))
         @foreach ($market->locales as $l)
             <link rel="alternate" hreflang="{{ $l }}" href="{{ localized_url($market, $l) }}">
         @endforeach
@@ -78,7 +85,7 @@
             @if (count($market->locales) > 1)
                 <div class="flex items-center rounded-lg border border-slate-200 p-0.5 text-xs font-bold">
                     @foreach ($market->locales as $l)
-                        <a href="{{ localized_url($market, $l) }}" class="rounded-md px-2 py-1 uppercase {{ $l === $loc ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-800' }}">{{ $l === 'uk' ? 'UA' : $l }}</a>
+                        <a href="{{ isset($alternates) ? ($alternates[$l] ?? route('home', ['locale' => $l])) : localized_url($market, $l) }}" class="rounded-md px-2 py-1 uppercase {{ $l === $loc ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-800' }}">{{ $l === 'uk' ? 'UA' : $l }}</a>
                     @endforeach
                 </div>
             @endif

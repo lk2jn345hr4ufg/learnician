@@ -20,11 +20,27 @@ class ContentController extends Controller
         return view('content.blog', compact('posts'));
     }
 
-    public function post(string $slug)
+    public function post(Request $request, string $slug)
     {
-        $post = Post::published()->where('locale', app()->getLocale())->where('slug', $slug)->firstOrFail();
+        $market = $request->attributes->get('market');
+        $locale = app()->getLocale();
+        $post = Post::published()->where('locale', $locale)->where('slug', $slug)->first();
 
-        return view('content.post', compact('post'));
+        if (! $post) {
+            // The article exists in another language only (e.g. the language switcher on an untranslated post):
+            // its translation in this language if there is one, otherwise this language's home page — 301 either way.
+            $other = Post::published()->where('slug', $slug)->first();
+            abort_unless($other, 404);
+            $translation = $other->translations()->get($locale);
+
+            return redirect()->to($translation ? $translation->url($market->code) : route('home'), 301);
+        }
+
+        // hreflang / language switcher: only the languages this article really exists in
+        $alternates = $post->translations()->filter(fn ($t) => $market->supports($t->locale))
+            ->map(fn ($t) => $t->url($market->code))->put($locale, $post->url($market->code))->all();
+
+        return view('content.post', compact('post', 'alternates'));
     }
 
     /** The business directory was removed: any /business… or /offline-business… URL → market home (301). */

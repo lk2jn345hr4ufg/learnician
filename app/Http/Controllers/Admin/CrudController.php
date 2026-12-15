@@ -21,7 +21,7 @@ abstract class CrudController extends Controller
     protected string $route;
     protected string $title;
     protected array $searchable = [];
-    public const LOCALES = ['en', 'uk', 'ru'];
+    public const LOCALES = ['en', 'uk', 'ru', 'he'];
 
     abstract protected function fields(?Model $record): array;
 
@@ -107,6 +107,9 @@ abstract class CrudController extends Controller
         $request->validate($rules);
 
         foreach ($fields as $f) {
+            if (! empty($f['virtual'])) {
+                continue;                      // handled in afterSave()
+            }
             $name = $f['name'];
             $value = $request->input($name);
             $record->{$name} = match ($f['type'] ?? 'text') {

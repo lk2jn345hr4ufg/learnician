@@ -21,7 +21,7 @@
     @foreach ($fields as $f)
         @php
             $name = $f['name']; $type = $f['type'] ?? 'text'; $label = $f['label'] ?? ucfirst(str_replace('_', ' ', $name));
-            $value = old($name, $record->{$name});
+            $value = old($name, array_key_exists('value', $f) ? $f['value'] : $record->{$name});
             $wide = in_array($type, ['tr', 'tr_textarea', 'textarea', 'lines', 'json', 'html']);
         @endphp
         <div class="{{ $wide ? 'md:col-span-2' : '' }}">
