@@ -61,6 +61,8 @@ class ScrapeSourceSeeder extends Seeder
         $afHead = '*[self::h1 or self::h2 or self::h3 or self::h4]';
         $afPath = "//p[string-length(normalize-space()) > 80][preceding::{$afHead}[normalize-space()='Project Details']][following::{$afHead}[normalize-space()='Additional Info' or normalize-space()='Project Location']]";
         $afDesc = 'xpath:' . $afPath;
+        // Kuutio: <aside class="k-sp-facts"> <dt>Status</dt><dd>Completed</dd>
+        $kFact = fn (string $label) => "xpath://*[contains(@class,'k-sp-facts')]//dt[normalize-space()='{$label}']/following-sibling::dd[1]";
         // value of a <dt> in a fact list (case-insensitive): <dt>Price Range</dt><dd>€180k - €400k</dd>
         $dlFact = fn (array $labels) => "xpath://dl[contains(@class,'studio-facts')]//dt[" . implode(' or ', array_map(
             fn ($l) => "translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')='{$l}'", $labels)) . ']/following-sibling::dd[1]';
@@ -376,33 +378,26 @@ class ScrapeSourceSeeder extends Seeder
                 'default_city' => 'paphos-en',
                 'website' => 'https://kuutiohomes.com',
                 'entity' => 'project',
-                'notes' => 'WordPress/Elementor. Page sections are H2 headings: Description, Gallery, Amenities, Plans, Location, Enquiry — rules read the content between them. Overview facts are "Status / Area / Location / Type / Total Villas".',
+                'notes' => 'Redesigned in Oct 2026 (k-sp-* blocks): facts in aside.k-sp-facts (dt/dd: Status, Area, Location, Type, Bedrooms, Total Residences), text in .k-sp-overview__text, gallery links .k-sp-gallery__link (full-size images), amenities .k-sp-amen__item, distances .k-sp-loc__place/.k-sp-loc__time, coordinates in the "Open in Google Maps" link. The footer has the company address — never read "Address" by label.',
                 'discovery' => [
                     'type' => 'listing', 'start_urls' => ['https://kuutiohomes.com/projects/', 'https://kuutiohomes.com/'],
                     'link_selector' => 'a', 'include' => '#/portfolio/[^/]+/?$#', 'max_pages' => 5,
                 ],
                 'extraction' => [
                     'title' => 'h1',
-                    'construction_status' => ['label' => ['Status'], 'strict' => true],
-                    'area_plot' => ['label' => ['Area'], 'strict' => true],
-                    'city' => ['label' => ['Location']],
-                    'address' => ['label' => ['Address', 'Location']],
-                    'units_total' => ['label' => ['Total Villas', 'Total Apartments', 'Total Houses', 'Total Units', 'Total Residences'], 'strict' => true],
-                    // "Total Villas" → Villas → property type
-                    'type' => ['selector' => "xpath://*[starts-with(normalize-space(text()), 'Total ')]", 'regex' => 'Total\s+(\w+)'],
-                    'bedrooms' => ['selector' => 'xpath://body', 'regex' => '(\d+|one|two|three|four|five|six)[\s-]+bedroom', 'strict' => true],
-                    'description' => [
-                        'selector' => "xpath://h2[contains(normalize-space(.), 'Description')]/following::p[following::h2[contains(normalize-space(.), 'Gallery')]]",
-                        'type' => 'html', 'join' => true,
-                    ],
-                    'features' => [
-                        'selector' => "xpath://h2[contains(normalize-space(.), 'Amenities')]/following::*[not(*)][normalize-space(.) != ''][string-length(normalize-space(.)) < 60][following::h2[contains(normalize-space(.), 'Plans')]]",
-                        'type' => 'text', 'multiple' => true, 'strict' => true,
-                    ],
-                    'nearby' => [
-                        'selector' => "xpath://h2[contains(normalize-space(.), 'Location')]/following::*[not(*)][normalize-space(.) != ''][string-length(normalize-space(.)) < 60][following::h2[contains(normalize-space(.), 'Enquiry')]]",
-                        'type' => 'text', 'multiple' => true, 'strict' => true,
-                    ],
+                    'construction_status' => ['selector' => $kFact('Status'), 'strict' => true],
+                    'area_plot' => ['selector' => $kFact('Area'), 'type' => 'number', 'strict' => true],
+                    'city' => ['selector' => $kFact('Location'), 'strict' => true],
+                    'address' => ['selector' => '.k-sp-loc__head', 'regex' => '^\s*Location\s*(.+)$', 'strict' => true],
+                    'type' => ['selector' => $kFact('Type'), 'strict' => true],
+                    'units_total' => ['selector' => $kFact('Total Residences'), 'type' => 'int', 'strict' => true],
+                    // "4" / "Studio, 1, 2 & 3"
+                    'bedrooms' => ['selector' => $kFact('Bedrooms'), 'regex' => '(\d+)', 'strict' => true],
+                    'bedrooms_max' => ['selector' => $kFact('Bedrooms'), 'regex' => '(\d+)\D*$', 'type' => 'int', 'strict' => true],
+                    'description' => ['selector' => '.k-sp-overview__text p', 'type' => 'html', 'join' => true, 'strict' => true],
+                    'images' => ['selector' => '.k-sp-gallery__link', 'attr' => 'href', 'multiple' => true, 'strict' => true],
+                    'features' => ['selector' => '.k-sp-amen__item', 'multiple' => true, 'strict' => true],
+                    'nearby' => ['selector' => '.k-sp-loc__place, .k-sp-loc__time', 'multiple' => true, 'strict' => true],
                 ],
             ],
 

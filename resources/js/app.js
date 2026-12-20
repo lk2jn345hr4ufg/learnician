@@ -96,3 +96,14 @@ document.querySelectorAll('[data-check-all]').forEach((c) =>
         document.querySelectorAll(c.dataset.checkAll).forEach((x) => (x.checked = c.checked)),
     ),
 );
+
+// A developer removed or renamed a photo we link to: hide the broken image (the grey card background shows instead),
+// and drop it from galleries so the slider never shows an empty frame.
+document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || img.dataset.broken) return;
+    img.dataset.broken = '1';
+    const thumb = img.closest('[data-gallery-thumb]');
+    if (thumb) { thumb.remove(); return; }
+    img.style.visibility = 'hidden';
+}, true);

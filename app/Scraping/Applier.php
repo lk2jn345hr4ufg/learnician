@@ -282,7 +282,8 @@ class Applier
      */
     public static function nearby(array $items): array
     {
-        $dist = '/^(\d+(?:[.,]\d+)?)\s*(km|m|min|mins|minutes|км|м|мин)\.?$/iu';
+        // "10 km", "8 min", "2 min walk", "5 min drive"
+        $dist = '/^(\d+(?:[.,]\d+)?)\s*(km|m|min|mins|minutes|км|м|мин)\.?(?:\s+(?:walk|drive|by car|on foot|пешком|на авто))?$/iu';
         $out = [];
         $name = null;
         foreach ($items as $raw) {
@@ -290,7 +291,7 @@ class Applier
             if ($t === '') {
                 continue;
             }
-            if (preg_match('/^(.+?)[\s:–-]+(\d+(?:[.,]\d+)?\s*(?:km|m|min|mins|minutes|км|м|мин)\.?)$/iu', $t, $m) && ! preg_match($dist, $t)) {
+            if (preg_match('/^(.+?)[\s:–-]+(\d+(?:[.,]\d+)?\s*(?:km|m|min|mins|minutes|км|м|мин)\.?(?:\s+(?:walk|drive|by car|on foot))?)$/iu', $t, $m) && ! preg_match($dist, $t)) {
                 $out[] = ['name' => trim($m[1], ' :'), 'distance' => $m[2]];
                 $name = null;
             } elseif (preg_match($dist, $t)) {

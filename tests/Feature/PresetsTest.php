@@ -300,81 +300,61 @@ HTML;
 
     public function test_kuutio_project_page(): void
     {
-        $html = <<<'HTML'
-<html><head><title>El Pez | Property Development in Pafos | Kuutio Homes</title>
-<meta property="og:image" content="https://kuutiohomes.com/wp-content/uploads/2019/10/New-Overview-Layout-05-768x468-1.jpg"></head><body>
-<header><nav><a href="/about-us/">About Us</a><a href="/projects/">Projects</a></nav><img src="/wp-content/uploads/logo.png"></header>
-<h1 class="elementor-heading-title">El Pez</h1>
-<a href="#">Visit website</a>
-<ul class="anchors"><li><a href="#overview">Overview</a></li><li><a href="#description">Description</a></li><li><a href="#amenities">Amenities</a></li><li><a href="#location">Location</a></li></ul>
-<h3>Overview</h3>
-<p>Luxury beachfront villas in Yeroskipou, under 10 minutes from the airport.</p>
-<ul class="elementor-icon-list-items">
- <li><span class="elementor-icon-list-text"><b>Status</b><span>Under study</span></span></li>
- <li><span class="elementor-icon-list-text"><b>Area</b><span>5,844 m²</span></span></li>
- <li><span class="elementor-icon-list-text"><b>Location</b><span>Yeroskipou Beach, Pafos</span></span></li>
- <li><span class="elementor-icon-list-text"><b>Type</b><span>Luxury Beachfront Residences</span></span></li>
- <li><span class="elementor-icon-list-text"><b>Total Villas</b><span>7</span></span></li>
-</ul>
-<h2>Description</h2>
-<div class="elementor-text-editor"><p>El Pez consists of seven five-bedroom luxury villas spread over three levels, right on Yeroskipou beach.</p>
-<p>The ground floor has an open-plan kitchen, dining and living area with sliding doors to a veranda and sea views.</p>
-<p>The first floor has three en-suite bedrooms; the master bedroom has a walk-in wardrobe.</p></div>
-<h2>Gallery</h2>
-<div class="elementor-gallery"><a href="https://kuutiohomes.com/wp-content/uploads/2022/02/006-scaled.jpg"><img src="https://kuutiohomes.com/wp-content/uploads/2022/02/006-300x200.jpg"></a>
-<a href="https://kuutiohomes.com/wp-content/uploads/2022/02/007-scaled.jpg"><img src="https://kuutiohomes.com/wp-content/uploads/2022/02/007-300x200.jpg"></a></div>
-<h2>Amenities</h2>
-<div class="icon-box"><i class="icon"></i><h5>VRV air conditioning system</h5></div>
-<div class="icon-box"><i class="icon"></i><h5>Infinity pool</h5></div>
-<div class="icon-box"><i class="icon"></i><h5>CCTV</h5></div>
-<div class="icon-box"><i class="icon"></i><h5>Underfloor heating</h5></div>
-<h2>Plans</h2><div><a>Master Plan</a><a>Villa A</a></div>
-<h2>Location</h2>
-<iframe src="https://maps.google.com/maps?q=Yeroskipou%20Municipal%20Beach&t=m&z=13&output=embed"></iframe>
-<p>Yeroskipou Municipal Beach</p>
-<h4>Key Transport</h4>
-<ul><li><span>Coast</span><span>Beachfront</span></li><li><span>Airport</span><span>10 km</span></li><li><span>Hospital</span><span>7 km</span></li>
-<li><span>Supermarket</span><span>1 km</span></li><li><span>Park</span><span>500 m</span></li><li><span>Bus Station</span><span>50 m</span></li></ul>
-<h2>Enquiry</h2><form><select><option>El Pez</option><option>Elysian</option></select></form>
-<footer><p>© 2025 – Kuutio Homes</p></footer>
-</body></html>
-HTML;
+        $fact = fn ($k, $v) => "<div class=\"k-sp-facts__row\"><dt>$k</dt><dd>$v</dd></div>";
+        $gal = fn ($f) => "<li class=\"k-sp-gallery__item\"><a class=\"k-sp-gallery__link\" href=\"https://kuutiohomes.com/wp-content/uploads/2026/10/{$f}.jpg\"><img class=\"attachment-large\" src=\"https://kuutiohomes.com/wp-content/uploads/2026/10/{$f}-1024x796.jpg\" loading=\"lazy\"></a></li>";
+        $loc = fn ($p, $t) => "<li><span class=\"k-sp-loc__place\">$p</span><span class=\"k-sp-loc__time\">$t</span></li>";
+        $html = '<html><head><title>El Pez | Property Development in Pafos | Kuutio Homes</title></head><body>
+<header><img src="https://kuutiohomes.com/wp-content/uploads/2026/10/logo.png"></header>
+<main><h1>El Pez</h1>
+<aside class="k-sp-facts"><dl class="k-sp-facts__table">' . $fact('Status', 'Under Construction') . $fact('Area', '5844 m²') . $fact('Location', 'Yeroskipou Beach, Pafos')
+            . $fact('Type', 'Beachfront villas') . $fact('Bedrooms', 'Studio, 1, 2 & 4') . $fact('Total Residences', '6') . '</dl></aside>
+<h2>Overview</h2><div class="k-sp-overview__body"><div class="k-sp-overview__text"><p>El Pez | Luxury Beachfront Residences is a highly anticipated stunning new project release located in the heart of the Pafos prime coastal area.</p><p>Each villa has a private pool and walk-in wardrobes.</p></div></div>
+<section class="k-sp-gallery"><h2>Gallery</h2><ul class="k-sp-gallery__grid">' . $gal('006-scaled-1') . $gal('007-scaled-1') . '</ul></section>
+<section class="k-sp-amen after-stage"><h2>Amenities</h2><ul class="k-sp-amen__grid"><li class="k-sp-amen__item"><span>VRV System</span></li><li class="k-sp-amen__item"><span>Infinity Pool</span></li><li class="k-sp-amen__item"><span>Underfloor Heating</span></li></ul></section>
+<section><h2>Location</h2><div class="k-sp-loc__info"><div class="k-sp-loc__head">Location <p>Yeroskipou Municipal Beach, Pafos, Cyprus</p></div><h3 class="k-sp-loc__sub">Key Transport</h3>
+<ul class="k-sp-loc__list">' . $loc('Coast', '2 min walk') . $loc('Airport', '19 min') . $loc('School', '7 min') . '</ul></div>
+<a href="https://www.google.com/maps/search/?api=1&amp;query=34.7553222%2C32.43298">Open in Google Maps</a></section></main>
+<footer><h3>Address</h3><p>34 Nikolaou Nikolaidi Avn.</p></footer></body></html>';
+
         $source = $this->source('992-kuutio-homes');
         $d = app(Extractor::class)->extract($html, 'https://kuutiohomes.com/portfolio/el-pez/', $source->extraction);
 
         $this->assertSame('El Pez', $d['title']);
-        $this->assertSame('Under study', $d['construction_status']);
+        $this->assertSame('Under Construction', $d['construction_status']);
         $this->assertEquals(5844, $d['area_plot']);
         $this->assertSame('Yeroskipou Beach, Pafos', $d['city']);
-        $this->assertSame(7, $d['units_total']);
-        $this->assertSame('Villas', $d['type']);
-        $this->assertSame(5, $d['bedrooms']);
-        $this->assertStringContainsString('seven five-bedroom luxury villas', $d['description']);
-        $this->assertStringContainsString('walk-in wardrobe', $d['description']);
-        $this->assertStringNotContainsString('under 10 minutes', $d['description']);
-        $this->assertSame(['VRV air conditioning system', 'Infinity pool', 'CCTV', 'Underfloor heating'], $d['features']);
-        $this->assertContains('https://kuutiohomes.com/wp-content/uploads/2022/02/006-scaled.jpg', $d['images']);
+        $this->assertSame('Yeroskipou Municipal Beach, Pafos, Cyprus', $d['address']);          // not the company address in the footer
+        $this->assertSame(6, $d['units_total']);
+        $this->assertSame('Beachfront villas', $d['type']);
+        $this->assertEquals(1, $d['bedrooms']);
+        $this->assertSame(4, $d['bedrooms_max']);
+        $this->assertStringContainsString('prime coastal area', $d['description']);
+        $this->assertStringContainsString('walk-in wardrobes', $d['description']);
+        $this->assertSame(['VRV System', 'Infinity Pool', 'Underfloor Heating'], $d['features']);
+        $this->assertSame(['https://kuutiohomes.com/wp-content/uploads/2026/10/006-scaled-1.jpg', 'https://kuutiohomes.com/wp-content/uploads/2026/10/007-scaled-1.jpg'], $d['images']);
+        $this->assertEqualsWithDelta(34.7553, $d['lat'], 0.001);
 
         $nearby = \App\Scraping\Applier::nearby($d['nearby']);
-        $this->assertSame(['name' => 'Airport', 'distance' => '10 km'], $nearby[0]);
-        $this->assertCount(5, $nearby);
+        $this->assertSame(['name' => 'Coast', 'distance' => '2 min walk'], $nearby[0]);
+        $this->assertCount(3, $nearby);
 
-        // approve → project with all details, published page shows them
         $runner = app(\App\Scraping\ScrapeRunner::class);
         $run = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
-        $project = app(\App\Scraping\Applier::class)->approve($runner->store($source, $run, 'https://kuutiohomes.com/portfolio/el-pez/', $d));
-        $project->refresh();
-        $this->assertSame('planned', $project->construction_status);
-        $this->assertEquals(5844, $project->area_plot);
-        $this->assertSame(7, $project->units_total);
-        $this->assertSame(5, $project->bedrooms_min);
+        $project = app(\App\Scraping\Applier::class)->approve($runner->store($source, $run, 'https://kuutiohomes.com/portfolio/el-pez/', $d))->fresh();
+        $this->assertSame('in_progress', $project->construction_status);
+        $this->assertSame(6, $project->units_total);
         $this->assertSame('new-build-villas', $project->type->slug['en']);
         $this->assertSame('yeroskipou', $project->city->slug['en']);
-        $this->assertCount(4, $project->amenities);
+        $this->assertSame('https://kuutiohomes.com/wp-content/uploads/2026/10/006-scaled-1.jpg', $project->images[0]);
+
+        // the developer re-uploads its photos → the next run replaces the dead links
+        $d2 = app(Extractor::class)->extract(str_replace('2026/10/0', '2027/01/0', $html), 'https://kuutiohomes.com/portfolio/el-pez/', $source->extraction);
+        $run2 = $source->runs()->create(['status' => 'running', 'started_at' => now()]);
+        $runner->store($source, $run2, 'https://kuutiohomes.com/portfolio/el-pez/', $d2);
+        $this->assertStringContainsString('/2027/01/006-scaled-1.jpg', $project->fresh()->images[0]);
 
         $this->withoutVite();
-        $this->get("/cyprus/en/project/{$project->routeSlug()}")->assertOk()
-            ->assertSee('5,844')->assertSee('Infinity pool')->assertSee('Airport')->assertSee('10 km');
+        $this->get("/cyprus/en/project/{$project->routeSlug()}")->assertOk()->assertSee('Infinity Pool')->assertSee('Coast')->assertSee('2 min walk');
     }
 
     private function oliasPage(array $vmOverrides = []): string

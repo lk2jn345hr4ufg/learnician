@@ -24,7 +24,7 @@
     "src": "node_modules/@fontsource-variable/manrope/files/manrope-vietnamese-wght-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CfzBH0I7.css",
+    "file": "assets/app-6ERqhykD.css",
     "name": "app",
     "names": [
       "app.css"
@@ -47,7 +47,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DDD3uapg.js",
+    "file": "assets/app-C9SotStR.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
