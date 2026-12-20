@@ -31,3 +31,6 @@ composer.local.lock
 
 # images uploaded through the admin text editor live only on the server
 /public/uploads/editor
+
+.env.*
+!.env.example
