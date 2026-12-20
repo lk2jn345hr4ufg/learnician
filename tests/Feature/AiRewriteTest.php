@@ -299,4 +299,19 @@ class AiRewriteTest extends TestCase
         $this->assertStringContainsString('[daily quota]', AiRewrite::latest('id')->value('error'));
         \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\RewriteListings::class, fn ($job) => $job->refs === $ids && $job->delay !== null);
     }
+
+    public function test_project_without_own_text_shows_a_units_description(): void
+    {
+        $project = Project::first();
+        $project->update(['description' => null, 'description_ai' => null]);
+        $unit = $project->properties()->first();
+        $unit->update(['status' => 'published', 'sale_status' => 'available', 'description' => ['en' => '<p>Original unit text about the villa.</p>'],
+            'description_ai' => ['en' => '<p>AI unit text about a villa with a pool.</p>', 'ru' => '<p>AI текст о вилле.</p>']]);
+
+        $this->get("/cyprus/en/project/{$project->routeSlug()}")->assertOk()->assertSee('AI unit text about a villa');
+        $this->get("/cyprus/ru/project/{$project->routeSlug()}")->assertSee('AI текст о вилле');
+        // a project's own text still wins
+        $project->update(['description' => ['en' => '<p>The project has its own text.</p>']]);
+        $this->get("/cyprus/en/project/{$project->routeSlug()}")->assertSee('its own text')->assertDontSee('AI unit text');
+    }
 }

@@ -12,7 +12,24 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 class Project extends Model
 {
-    use HasTranslations, Listable, HasAiDescription;
+    use HasTranslations, Listable;
+    use HasAiDescription {
+        descriptionHtml as ownDescriptionHtml;
+    }
+
+    /**
+     * Projects built from unit pages (Pafilia, Leptos, Aristo …) have no text of their own:
+     * show the description of one of their units (its AI rewrite if there is one).
+     */
+    public function descriptionHtml(?string $locale = null): ?string
+    {
+        if (($own = $this->ownDescriptionHtml($locale)) !== null && trim(strip_tags($own)) !== '') {
+            return $own;
+        }
+        $unit = $this->properties()->visible()->whereNotNull('description')->orderByRaw('description_ai IS NULL')->orderBy('id')->first();
+
+        return $unit?->descriptionHtml($locale);
+    }
 
     protected $guarded = [];
     protected array $translatable = ['name', 'description', 'meta_title', 'meta_description'];
