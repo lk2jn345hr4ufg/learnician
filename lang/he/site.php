@@ -31,6 +31,7 @@ return [
     'lead_default' => 'שלום! אני מעוניין/ת בנכס :title. אשמח לקבל פרטים נוספים.',
     'developers_title' => 'יזמי נדל"ן', 'developers_in' => 'יזמים ב:city', 'properties_count' => '{0} אין נכסים|{1} נכס אחד|[2,*] :count נכסים',
     'projects_title' => 'פרויקטים חדשים', 'blog_title' => 'בלוג', 'read_more' => 'להמשך קריאה', 'business_title' => 'מדריך עסקים',
+    'h1_type' => ':type :in', 'h1_city' => ':city, :country', 'h1_type_city' => ':type ב:city, :country',
     'home' => 'דף הבית', 'properties_in' => ':type ב:city', 'by_type_city' => 'חיפוש לפי סוג ועיר', 'type_in_cities' => ':type לפי עיר', 'types_in_city' => 'סוגי נכסים ב:city',
     'properties_all' => 'נכסים למכירה', 'website' => 'אתר', 'phone' => 'טלפון',
     'footer_text' => 'זירת נדל"ן חדש מקבלן.', 'rights' => 'כל הזכויות שמורות.',

@@ -31,6 +31,7 @@ return [
     'lead_default' => 'Здравствуйте! Меня интересует :title. Пришлите, пожалуйста, подробности.',
     'developers_title' => 'Застройщики', 'developers_in' => 'Застройщики: :city', 'properties_count' => '{0} Нет объектов|[1,*] Объектов: :count',
     'projects_title' => 'Проекты новостроек', 'blog_title' => 'Блог', 'read_more' => 'Читать далее', 'business_title' => 'Каталог бизнеса',
+    'h1_type' => ':type :in', 'h1_city' => ':city, :country', 'h1_type_city' => ':type — :city, :country',
     'home' => 'Главная', 'properties_in' => ':type — :city', 'by_type_city' => 'Поиск по типу и городу', 'type_in_cities' => ':type по городам', 'types_in_city' => 'Типы недвижимости: :city',
     'properties_all' => 'Недвижимость на продажу', 'website' => 'Сайт', 'phone' => 'Телефон',
     'footer_text' => 'Маркетплейс недвижимости в новостройках.', 'rights' => 'Все права защищены.',

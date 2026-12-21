@@ -31,6 +31,7 @@ return [
     'lead_default' => 'Hello! I am interested in :title. Please send me more details.',
     'developers_title' => 'Property developers', 'developers_in' => 'Developers in :city', 'properties_count' => '{0} No listings|{1} :count listing|[2,*] :count listings',
     'projects_title' => 'New-build projects', 'blog_title' => 'Blog', 'read_more' => 'Read more', 'business_title' => 'Business directory',
+    'h1_type' => ':type :in', 'h1_city' => ':city, :country', 'h1_type_city' => ':type :in, :country',
     'home' => 'Home', 'properties_in' => ':type in :city', 'by_type_city' => 'Browse by type and city', 'type_in_cities' => ':type by city', 'types_in_city' => 'Property types in :city',
     'properties_all' => 'Properties for sale', 'website' => 'Website', 'phone' => 'Phone',
     'footer_text' => 'New-build real estate marketplace.', 'rights' => 'All rights reserved.',

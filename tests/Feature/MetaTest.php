@@ -68,15 +68,15 @@ class MetaTest extends TestCase
     public function test_category_pages(): void
     {
         $m = $this->meta('/cyprus/en/properties/apartments/limassol');
-        $this->assertSame('Apartments for sale in Limassol from €389,000 | Spiti.estate', $m['title']);
+        $this->assertSame('Apartments for sale in Limassol, Cyprus from €389,000 | Spiti.estate', $m['title']);
         $this->assertStringStartsWith('4 properties: apartments in Limassol, Cyprus, prices from €389,000.', $m['description']);
 
         $m = $this->meta('/cyprus/ru/properties/villy-doma/peyia-ru');
-        $this->assertSame('Виллы в Пейе от €640,000 — новостройки | Spiti.estate', $m['title']);
+        $this->assertSame('Виллы в Пейе, Кипр от €640,000 — новостройки | Spiti.estate', $m['title']);
         $this->assertStringStartsWith('3 объекта: виллы в Пейе', $m['description']);
 
         $m = $this->meta('/cyprus/uk/city/pafos-ukr');
-        $this->assertStringStartsWith('Новобудови у Пафосі від €495,000', $m['title']);
+        $this->assertStringStartsWith('Новобудови у Пафосі, Кіпр від €495,000', $m['title']);
 
         $m = $this->meta('/cyprus/en/properties/apartments');
         $this->assertStringStartsWith('Apartments for sale in Cyprus from €389,000', $m['title']);
@@ -96,6 +96,14 @@ class MetaTest extends TestCase
         $this->assertStringContainsString('completion june 2027', mb_strtolower($m['description']));
     }
 
+    public function test_category_h1_names_the_country(): void
+    {
+        $this->get('/cyprus/en/properties/new-build-villas/peyia')->assertOk()->assertSee('<h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Villas in Peyia, Cyprus</h1>', false);
+        $this->get('/cyprus/en/properties/apartments')->assertOk()->assertSee('Apartments in Cyprus</h1>', false);
+        $this->get('/cyprus/en/city/paphos-en')->assertOk()->assertSee('Paphos, Cyprus</h1>', false);
+        $this->get('/cyprus/ru/properties/villy-doma/peyia-ru')->assertOk()->assertSee(', Кипр</h1>', false);
+    }
+
     public function test_pagination_suffix(): void
     {
         $m = $this->meta('/cyprus/en/properties?page=2');
@@ -106,7 +114,7 @@ class MetaTest extends TestCase
     {
         $admin = User::where('is_admin', true)->first();
         $this->actingAs($admin)->get('/admin/seo/meta')->assertOk()->assertSee('Property page');
-        $this->get('/admin/seo/meta?type=type_city')->assertOk()->assertSee('Apartments for sale in Limassol');
+        $this->get('/admin/seo/meta?type=type_city')->assertOk()->assertSee('Apartments for sale in Limassol, Cyprus');
 
         $this->post('/admin/seo/meta/type_city', ['templates' => ['en' => ['title' => 'Buy {type_lc} {city_in}', 'description' => '']]])->assertRedirect();
         $this->assertSame('Buy apartments in Limassol | Spiti.estate', $this->meta('/cyprus/en/properties/apartments/limassol')['title']);
@@ -115,7 +123,7 @@ class MetaTest extends TestCase
 
         $this->post('/admin/seo/meta/type_city', ['templates' => ['en' => ['title' => '', 'description' => '']]])->assertRedirect();
         $this->assertSame(0, MetaTemplate::count());
-        $this->assertSame('Apartments for sale in Limassol from €389,000 | Spiti.estate', $this->meta('/cyprus/en/properties/apartments/limassol')['title']);
+        $this->assertSame('Apartments for sale in Limassol, Cyprus from €389,000 | Spiti.estate', $this->meta('/cyprus/en/properties/apartments/limassol')['title']);
 
         $p = Property::where('title->en', 'Homer Residences Apartment 303')->first();
         $p->update(['meta_title' => ['en' => 'Hand-written: {title} for {price}'], 'meta_description' => ['en' => '', 'ru' => 'Только RU']]);

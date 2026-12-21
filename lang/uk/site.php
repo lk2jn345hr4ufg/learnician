@@ -31,6 +31,7 @@ return [
     'lead_default' => 'Вітаю! Мене цікавить :title. Надішліть, будь ласка, деталі.',
     'developers_title' => 'Забудовники', 'developers_in' => 'Забудовники: :city', 'properties_count' => '{0} Немає об\'єктів|[1,*] Об\'єктів: :count',
     'projects_title' => 'Проєкти новобудов', 'blog_title' => 'Блог', 'read_more' => 'Читати далі', 'business_title' => 'Каталог бізнесу',
+    'h1_type' => ':type :in', 'h1_city' => ':city, :country', 'h1_type_city' => ':type — :city, :country',
     'home' => 'Головна', 'properties_in' => ':type — :city', 'by_type_city' => 'Пошук за типом і містом', 'type_in_cities' => ':type за містами', 'types_in_city' => 'Типи нерухомості: :city',
     'properties_all' => 'Нерухомість на продаж', 'website' => 'Сайт', 'phone' => 'Телефон',
     'footer_text' => 'Маркетплейс нерухомості в новобудовах.', 'rights' => 'Усі права захищено.',

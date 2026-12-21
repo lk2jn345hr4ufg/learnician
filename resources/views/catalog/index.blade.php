@@ -1,9 +1,9 @@
 @extends('layouts.app')
 @php
     $heading = match (true) {
-        $currentType && $currentCity => __('site.properties_in', ['type' => $currentType->tr('name'), 'city' => $currentCity->tr('name')]),
-        (bool) $currentType => $currentType->tr('name'),
-        (bool) $currentCity => $currentCity->tr('name'),
+        $currentType && $currentCity => __('site.h1_type_city', ['type' => $currentType->tr('name'), 'city' => $currentCity->tr('name'), 'in' => \App\Support\Meta::inForm($currentCity), 'country' => $market->tr('name')]),
+        (bool) $currentType => __('site.h1_type', ['type' => $currentType->tr('name'), 'in' => \App\Support\Meta::inForm($market)]),
+        (bool) $currentCity => __('site.h1_city', ['city' => $currentCity->tr('name'), 'country' => $market->tr('name')]),
         default => __('site.properties_all'),
     };
     $canonical = match (true) {

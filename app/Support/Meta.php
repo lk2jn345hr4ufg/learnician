@@ -229,7 +229,7 @@ class Meta
     }
 
     /** "in Paphos" / "у Пафосі" / "в Пафосе": the name_in field, else a plain preposition + name. */
-    private static function inForm(City|Country $m): string
+    public static function inForm(City|Country $m): string
     {
         $locale = app()->getLocale();
         if ($v = self::strict($m, 'name_in', $locale)) {

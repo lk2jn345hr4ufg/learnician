@@ -142,37 +142,37 @@ return [
         ],
         'city' => [
             'en' => [
-                'title' => 'New-build properties for sale {city_in}[ from {min_price}]',
+                'title' => 'New-build properties for sale {city_in}, {country}[ from {min_price}]',
                 'description' => '{count_text} {city_in}, {country} from developers[, prices from {min_price}]. Apartments, villas and townhouses with photos and prices — {site}.',
             ],
             'uk' => [
-                'title' => 'Новобудови {city_in}[ від {min_price}] — купити нерухомість',
+                'title' => 'Новобудови {city_in}, {country}[ від {min_price}] — купити нерухомість',
                 'description' => '{count_text} {city_in} від забудовників[, ціни від {min_price}]. Квартири, вілли й таунхауси з фото та цінами — {site}.',
             ],
             'ru' => [
-                'title' => 'Новостройки {city_in}[ от {min_price}] — купить недвижимость',
+                'title' => 'Новостройки {city_in}, {country}[ от {min_price}] — купить недвижимость',
                 'description' => '{count_text} {city_in} от застройщиков[, цены от {min_price}]. Квартиры, виллы и таунхаусы с фото и ценами — {site}.',
             ],
             'he' => [
-                'title' => 'נדל"ן חדש למכירה {city_in}[ החל מ־{min_price}]',
+                'title' => 'נדל"ן חדש למכירה {city_in}, {country}[ החל מ־{min_price}]',
                 'description' => '{count_text} {city_in} מיזמים[, מחירים החל מ־{min_price}]. דירות, וילות ובתים עם תמונות ומחירים — {site}.',
             ],
         ],
         'type_city' => [
             'en' => [
-                'title' => '{type} for sale {city_in}[ from {min_price}]',
+                'title' => '{type} for sale {city_in}, {country}[ from {min_price}]',
                 'description' => '{count_text}: {type_lc} {city_in}, {country}[, prices from {min_price}]. New-builds from developers with photos and floor plans — {site}.',
             ],
             'uk' => [
-                'title' => '{type} {city_in}[ від {min_price}] — новобудови',
+                'title' => '{type} {city_in}, {country}[ від {min_price}] — новобудови',
                 'description' => '{count_text}: {type_lc} {city_in}[, ціни від {min_price}]. Новобудови від забудовників з фото та плануваннями — {site}.',
             ],
             'ru' => [
-                'title' => '{type} {city_in}[ от {min_price}] — новостройки',
+                'title' => '{type} {city_in}, {country}[ от {min_price}] — новостройки',
                 'description' => '{count_text}: {type_lc} {city_in}[, цены от {min_price}]. Новостройки от застройщиков с фото и планировками — {site}.',
             ],
             'he' => [
-                'title' => '{type} למכירה {city_in}[ החל מ־{min_price}]',
+                'title' => '{type} למכירה {city_in}, {country}[ החל מ־{min_price}]',
                 'description' => '{count_text}: {type} {city_in}, {country}[, מחירים החל מ־{min_price}]. נדל"ן חדש מיזמים עם תמונות ותוכניות — {site}.',
             ],
         ],
