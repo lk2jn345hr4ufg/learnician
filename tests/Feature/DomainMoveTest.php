@@ -44,7 +44,13 @@ class DomainMoveTest extends TestCase
         $html = $this->get('https://spiti.estate/cyprus/en/projects')->assertOk()->getContent();
         $this->assertStringContainsString('<meta property="og:site_name" content="Spiti.estate">', $html);
         $this->assertStringContainsString('| Spiti.estate</title>', $html);
-        $this->assertStringContainsString('Spiti<span', $html);
+        $this->assertStringContainsString('spiti<span', $html);
+        $this->assertStringContainsString('M24 9 39 21v18H9V21z', $html); // house-and-key mark
+        $this->assertStringContainsString('href="/favicon.svg"', $html);
+        $this->assertStringContainsString('href="/site.webmanifest"', $html);
+        foreach (['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'site.webmanifest'] as $f) {
+            $this->assertFileExists(public_path($f));
+        }
         $this->assertStringNotContainsString('Learnician', $html);
         $this->assertStringContainsString('<loc>https://spiti.estate/cyprus/en', $this->get('https://spiti.estate/sitemap.xml')->getContent());
     }

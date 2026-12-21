@@ -1,0 +1,12 @@
+{
+  "name": "Spiti.estate",
+  "short_name": "Spiti",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "theme_color": "#0F7A88",
+  "background_color": "#FBF8F3",
+  "display": "browser"
+}

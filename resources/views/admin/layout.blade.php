@@ -41,7 +41,7 @@
 <body class="bg-slate-50 font-sans text-sm text-slate-800">
 <div class="flex min-h-screen">
     <aside class="hidden w-56 shrink-0 border-r border-slate-200 bg-white md:block">
-        <a href="{{ route('admin.moderation') }}" class="flex h-14 items-center gap-2 px-5 font-extrabold text-sea-900"><span class="grid size-7 place-items-center rounded-md bg-sea-600 text-white">L</span> Admin</a>
+        <a href="{{ route('admin.moderation') }}" class="flex h-14 items-center gap-2 px-5 font-extrabold text-sea-900">@include('partials.logo-mark', ['class' => 'size-7']) Admin</a>
         <nav class="px-3 pb-6">
             @foreach ($menu as $group => $items)
                 <div class="mt-4 mb-1 px-2 text-[11px] font-bold tracking-wider text-slate-400 uppercase">{{ $group }}</div>

@@ -52,7 +52,11 @@
     @else
         <meta name="twitter:card" content="summary">
     @endif
-    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta name="theme-color" content="#0F7A88">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @if ($gtm = config('services.gtm'))
         <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','{{ $gtm }}');</script>
@@ -67,7 +71,7 @@
 <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur">
     <div class="container-x flex h-16 items-center gap-6">
         <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-sea-900">
-            <span class="grid size-8 place-items-center rounded-lg bg-sea-600 text-white">S</span> <span>Spiti<span class="font-semibold text-sea-600">.estate</span></span>
+            @include('partials.logo-mark') <span>spiti<span class="font-semibold text-sea-600">.estate</span></span>
         </a>
         <nav class="hidden flex-1 items-center gap-1 lg:flex">
             @foreach ($nav as [$key, $label, $url])
@@ -108,7 +112,7 @@
 <footer class="mt-20 bg-sea-900 text-sea-100">
     <div class="container-x grid gap-10 py-12 md:grid-cols-4">
         <div class="md:col-span-2">
-            <div class="flex items-center gap-2 text-lg font-extrabold text-white"><span class="grid size-8 place-items-center rounded-lg bg-white/10">S</span> <span>Spiti<span class="font-semibold text-sea-300">.estate</span></span></div>
+            <div class="flex items-center gap-2 text-lg font-extrabold text-white">@include('partials.logo-mark', ['bg' => '#FFFFFF', 'fg' => '#0F7A88']) <span>spiti<span class="font-semibold text-sand-400">.estate</span></span></div>
             <p class="mt-3 max-w-md text-sm text-sea-200">{{ __('site.footer_text') }}</p>
             @if ($market->phone)<p class="mt-3 text-sm font-semibold text-white">{{ $market->phone }}</p>@endif
         </div>
