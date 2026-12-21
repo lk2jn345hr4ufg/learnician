@@ -33,7 +33,7 @@ return [
     'projects_title' => 'פרויקטים חדשים', 'blog_title' => 'בלוג', 'read_more' => 'להמשך קריאה', 'business_title' => 'מדריך עסקים',
     'home' => 'דף הבית', 'properties_in' => ':type ב:city', 'by_type_city' => 'חיפוש לפי סוג ועיר', 'type_in_cities' => ':type לפי עיר', 'types_in_city' => 'סוגי נכסים ב:city',
     'properties_all' => 'נכסים למכירה', 'website' => 'אתר', 'phone' => 'טלפון',
-    'footer_text' => 'Learnician — זירת נדל"ן חדש מקבלן.', 'rights' => 'כל הזכויות שמורות.',
+    'footer_text' => 'זירת נדל"ן חדש מקבלן.', 'rights' => 'כל הזכויות שמורות.',
     'agencies_title' => 'סוכנויות נדל"ן', 'agencies_in' => 'סוכנויות ב:city', 'agency' => 'סוכנות', 'agency_page' => 'עמוד הנכס באתר הסוכנות',
     'agencies_intro' => 'סוכנויות מוכרות פרויקטים חדשים של יזמים שונים. פרויקטים שכבר מופיעים אצלנו ישירות מהיזם אינם מוצגים כאן שוב.',
     'meta' => [

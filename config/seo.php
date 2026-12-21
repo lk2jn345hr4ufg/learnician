@@ -12,9 +12,9 @@
  * Listings can also have a hand-written meta title/description (Admin → Properties/Projects → edit).
  */
 return [
-    'site' => 'Learnician',
+    'site' => env('APP_BRAND', 'Spiti.estate'),
 
-    // " | Learnician" is appended to titles that are still short enough after it.
+    // " | Spiti.estate" is appended to titles that are still short enough after it.
     'append_site' => true,
     'title_max' => 70,
     'description_max' => 160,

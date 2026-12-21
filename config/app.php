@@ -80,6 +80,15 @@ return [
 
     'locale' => env('APP_LOCALE', 'en'),
 
+    // Brand shown in titles, logo, e-mails. The site moved from learnician.com to spiti.estate in Dec 2026.
+    'brand' => env('APP_BRAND', 'Spiti.estate'),
+    // Old domains: every request to them is 301-redirected to the same path on APP_URL (see CanonicalHost).
+    'legacy_hosts' => array_filter(array_map('trim', explode(',', (string) env('LEGACY_HOSTS', 'learnician.com,www.learnician.com,new.learnician.com')))),
+
+    // Site languages; RTL ones get dir="rtl".
+    'supported_locales' => ['en', 'uk', 'ru', 'he'],
+    'rtl_locales' => ['he'],
+
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),

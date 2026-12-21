@@ -33,7 +33,7 @@ return [
     'projects_title' => 'New-build projects', 'blog_title' => 'Blog', 'read_more' => 'Read more', 'business_title' => 'Business directory',
     'home' => 'Home', 'properties_in' => ':type in :city', 'by_type_city' => 'Browse by type and city', 'type_in_cities' => ':type by city', 'types_in_city' => 'Property types in :city',
     'properties_all' => 'Properties for sale', 'website' => 'Website', 'phone' => 'Phone',
-    'footer_text' => 'Learnician — new-build real estate marketplace.', 'rights' => 'All rights reserved.',
+    'footer_text' => 'New-build real estate marketplace.', 'rights' => 'All rights reserved.',
     'agencies_title' => 'Real estate agencies', 'agencies_in' => 'Agencies in :city', 'agency' => 'Agency', 'agency_page' => 'Property page on the agency\'s site',
     'agencies_intro' => 'Agencies sell new-build projects of several developers. Projects we already list from the developer directly are not repeated here.',
     'meta' => [

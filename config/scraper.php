@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'user_agent' => env('SCRAPER_USER_AGENT', 'LearnicianBot/1.0 (+https://learnician.com)'),
+    'user_agent' => env('SCRAPER_USER_AGENT', 'SpitiBot/1.0 (+https://spiti.estate)'),
     'delay_ms' => (int) env('SCRAPER_DELAY_MS', 1500),        // pause between requests to the same site
     'timeout' => (int) env('SCRAPER_TIMEOUT', 30),
     'max_pages_per_run' => (int) env('SCRAPER_MAX_PAGES_PER_RUN', 300),

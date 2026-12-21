@@ -65,7 +65,7 @@ class RobotsTxt
                     $applies = false;
                 }
                 $inAgents = true;
-                $applies = $applies || $v === '*' || stripos($v, 'learnician') !== false;
+                $applies = $applies || $v === '*' || stripos($v, 'learnician') !== false || stripos($v, 'spiti') !== false;
                 continue;
             }
             $inAgents = false;

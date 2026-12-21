@@ -20,7 +20,7 @@
 @php
     // $meta comes from App\Support\Meta (generated); other pages use the title/description sections.
     $sectionTitle = html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES | ENT_HTML5);
-    $pageTitle = isset($meta) ? $meta['title'] : ($sectionTitle !== '' ? $sectionTitle . ' — Learnician' : 'Learnician — ' . __('site.tagline', ['country' => $market->tr('name')]));
+    $pageTitle = isset($meta) ? $meta['title'] : ($sectionTitle !== '' ? $sectionTitle . ' — ' . config('app.brand') : config('app.brand') . ' — ' . __('site.tagline', ['country' => $market->tr('name')]));
     $pageDescription = isset($meta) ? $meta['description'] : (html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES | ENT_HTML5) ?: __('site.hero_text'));
     $canonicalUrl = html_entity_decode(trim($__env->yieldContent('canonical')), ENT_QUOTES | ENT_HTML5);
 @endphp
@@ -40,7 +40,7 @@
             <link rel="alternate" hreflang="{{ $l }}" href="{{ localized_url($market, $l) }}">
         @endforeach
     @endif
-    <meta property="og:site_name" content="Learnician">
+    <meta property="og:site_name" content="{{ config('app.brand') }}">
     <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="{{ $pageDescription }}">
@@ -67,7 +67,7 @@
 <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur">
     <div class="container-x flex h-16 items-center gap-6">
         <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-sea-900">
-            <span class="grid size-8 place-items-center rounded-lg bg-sea-600 text-white">L</span> Learnician
+            <span class="grid size-8 place-items-center rounded-lg bg-sea-600 text-white">S</span> <span>Spiti<span class="font-semibold text-sea-600">.estate</span></span>
         </a>
         <nav class="hidden flex-1 items-center gap-1 lg:flex">
             @foreach ($nav as [$key, $label, $url])
@@ -108,7 +108,7 @@
 <footer class="mt-20 bg-sea-900 text-sea-100">
     <div class="container-x grid gap-10 py-12 md:grid-cols-4">
         <div class="md:col-span-2">
-            <div class="flex items-center gap-2 text-lg font-extrabold text-white"><span class="grid size-8 place-items-center rounded-lg bg-white/10">L</span> Learnician</div>
+            <div class="flex items-center gap-2 text-lg font-extrabold text-white"><span class="grid size-8 place-items-center rounded-lg bg-white/10">S</span> <span>Spiti<span class="font-semibold text-sea-300">.estate</span></span></div>
             <p class="mt-3 max-w-md text-sm text-sea-200">{{ __('site.footer_text') }}</p>
             @if ($market->phone)<p class="mt-3 text-sm font-semibold text-white">{{ $market->phone }}</p>@endif
         </div>
@@ -131,7 +131,7 @@
     </div>
     <div class="border-t border-white/10">
         <div class="container-x flex flex-wrap items-center justify-between gap-2 py-5 text-xs text-sea-200">
-            <span>© {{ date('Y') }} Learnician. {{ __('site.rights') }}</span>
+            <span>© {{ date('Y') }} {{ config('app.brand') }}. {{ __('site.rights') }}</span>
             <span class="flex gap-4">
                 <a href="{{ route('page', [$loc, 'about-us']) }}" class="hover:text-white">{{ __('site.nav.about') }}</a>
                 <a href="{{ route('page', [$loc, 'contact-us']) }}" class="hover:text-white">{{ __('site.nav.contact') }}</a>

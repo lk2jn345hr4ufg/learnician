@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Manual redirects + 404 log (Admin → Redirects). Global, so it also sees URLs with no route.
         $middleware->prepend(\App\Http\Middleware\HandleRedirects::class);
+        $middleware->prepend(\App\Http\Middleware\CanonicalHost::class);      // old domains → spiti.estate (runs first)
+        // Behind Cloudflare / cPanel proxy: trust X-Forwarded-Proto so https:// URLs are generated.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

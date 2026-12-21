@@ -162,7 +162,7 @@
         <h2 class="font-bold">Try one listing</h2>
         <p class="mt-1 text-sm text-slate-500">Site or admin URL of a property/project, or <code>project:12</code>. Rewrites it now, even if it was done before.</p>
         <div class="mt-3 flex gap-2">
-            <input name="ref" value="{{ old('ref') }}" class="input" placeholder="https://learnician.com/cyprus/en/project/12-…">
+            <input name="ref" value="{{ old('ref') }}" class="input" placeholder="{{ config('app.url') }}/cyprus/en/project/12-…">
             <button class="btn-primary" @disabled(! $enabled)>Rewrite</button>
         </div>
         @error('ref')<p class="mt-2 text-sm text-red-600">{{ $message }}</p>@enderror

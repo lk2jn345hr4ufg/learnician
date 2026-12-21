@@ -32,7 +32,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>@yield('title', 'Admin') — Learnician</title>
+    <title>@yield('title', 'Admin') — {{ config('app.brand') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @if (request()->routeIs('admin.posts.*', 'admin.pages.*'))
         @vite('resources/js/admin-editor.js')

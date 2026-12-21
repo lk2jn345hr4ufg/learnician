@@ -1,7 +1,7 @@
 @extends('admin.layout')
 @section('title', 'Meta tags')
 @section('content')
-@php $names = ['en' => 'English', 'uk' => 'Українська', 'ru' => 'Русский']; @endphp
+@php $names = ['en' => 'English', 'uk' => 'Українська', 'ru' => 'Русский', 'he' => 'עברית']; @endphp
 
 <div class="mb-4 flex flex-wrap gap-2">
     @foreach ($types as $key => $t)
@@ -23,7 +23,7 @@
         In titles it is also hidden when the city/type is already in the listing's own name.
         <b>{city_in}</b> / <b>{country_in}</b> = "in Paphos" / "у Пафосі" / "в Пафосе" (set per city in Catalog → Cities).
         <b>*_text</b> = number with the right word form ("3 bedrooms", "3 спальни", "5 спален").
-        " | Learnician" is added automatically when the title is short enough; page 2+ gets "— page N".
+        " | {{ config('seo.site') }}" is added automatically when the title is short enough; page 2+ gets "— page N".
         <br>An empty field uses the default shown in grey. A listing's own meta title/description (on its edit form) overrides the template.
     </p>
 </div>
@@ -44,7 +44,7 @@
             @if ($row['preview'])
                 {{-- Google-style snippet of a real page --}}
                 <div class="mt-4 rounded-lg border border-slate-200 bg-white p-4">
-                    <div class="text-xs text-slate-500">learnician.com{{ $row['preview']['url'] }}</div>
+                    <div class="text-xs text-slate-500">{{ parse_url(config('app.url'), PHP_URL_HOST) }}{{ $row['preview']['url'] }}</div>
                     <div class="mt-0.5 text-lg leading-snug text-[#1a0dab]">{{ $row['preview']['title'] }}</div>
                     <div class="mt-1 text-sm leading-relaxed text-slate-600">{{ $row['preview']['description'] }}</div>
                     @php $tl = mb_strlen($row['preview']['title']); $dl = mb_strlen($row['preview']['description']); @endphp

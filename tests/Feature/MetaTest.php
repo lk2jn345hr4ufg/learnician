@@ -40,10 +40,10 @@ class MetaTest extends TestCase
     public function test_fill_optional_parts_and_tidy(): void
     {
         $tpl = '{name}[ — {type}][ {city_in}][ from {price}]. [Developer: {developer}.] Photos — {site}';
-        $this->assertSame('Velaro — Villas in Paphos. Developer: Olias. Photos — Learnician',
-            Meta::fill($tpl, ['name' => 'Velaro', 'type' => 'Villas', 'city_in' => 'in Paphos', 'city' => 'Paphos', 'price' => '', 'developer' => 'Olias', 'site' => 'Learnician']));
-        $this->assertSame('Velaro. Photos — Learnician',
-            Meta::fill($tpl, ['name' => 'Velaro', 'site' => 'Learnician']));
+        $this->assertSame('Velaro — Villas in Paphos. Developer: Olias. Photos — Spiti.estate',
+            Meta::fill($tpl, ['name' => 'Velaro', 'type' => 'Villas', 'city_in' => 'in Paphos', 'city' => 'Paphos', 'price' => '', 'developer' => 'Olias', 'site' => 'Spiti.estate']));
+        $this->assertSame('Velaro. Photos — Spiti.estate',
+            Meta::fill($tpl, ['name' => 'Velaro', 'site' => 'Spiti.estate']));
         // title: city already in the listing's name → not repeated
         $this->assertSame('Villa in Paphos — €500,000',
             Meta::fill('{title}[, {city}][ — {price}]', ['title' => 'Villa in Paphos', 'city' => 'Paphos', 'price' => '€500,000'], true));
@@ -54,25 +54,25 @@ class MetaTest extends TestCase
     {
         $p = Property::where('title->en', 'Homer Residences Apartment 303')->first();
         $m = $this->meta("/cyprus/en/property/{$p->routeSlug()}");
-        $this->assertSame('Homer Residences Apartment 303, Limassol — €498,000 | Learnician', $m['title']);
+        $this->assertSame('Homer Residences Apartment 303, Limassol — €498,000 | Spiti.estate', $m['title']);
         $this->assertStringStartsWith('Apartments for sale in Limassol: 2 bedrooms, 98 m². Price €498,000. Developer: Property Gallery', $m['description']);
         $this->assertSame($m['description'], $m['og']);
 
         // villa titled "…in Peyia" in RU: city not repeated in the title, locative form in the description
         $v = Property::where('title->en', 'Sea View Villa in Peyia')->first();
         $m = $this->meta("/cyprus/ru/property/{$v->routeSlug()}");
-        $this->assertSame('Вилла: Sea View Villa in Peyia — €1,250,000 | Learnician', $m['title']);
+        $this->assertSame('Вилла: Sea View Villa in Peyia — €1,250,000 | Spiti.estate', $m['title']);
         $this->assertStringContainsString('Виллы в продаже в Пейе: 5 спален, 290 м²', $m['description']);
     }
 
     public function test_category_pages(): void
     {
         $m = $this->meta('/cyprus/en/properties/apartments/limassol');
-        $this->assertSame('Apartments for sale in Limassol from €389,000 | Learnician', $m['title']);
+        $this->assertSame('Apartments for sale in Limassol from €389,000 | Spiti.estate', $m['title']);
         $this->assertStringStartsWith('4 properties: apartments in Limassol, Cyprus, prices from €389,000.', $m['description']);
 
         $m = $this->meta('/cyprus/ru/properties/villy-doma/peyia-ru');
-        $this->assertSame('Виллы в Пейе от €640,000 — новостройки | Learnician', $m['title']);
+        $this->assertSame('Виллы в Пейе от €640,000 — новостройки | Spiti.estate', $m['title']);
         $this->assertStringStartsWith('3 объекта: виллы в Пейе', $m['description']);
 
         $m = $this->meta('/cyprus/uk/city/pafos-ukr');
@@ -109,13 +109,13 @@ class MetaTest extends TestCase
         $this->get('/admin/seo/meta?type=type_city')->assertOk()->assertSee('Apartments for sale in Limassol');
 
         $this->post('/admin/seo/meta/type_city', ['templates' => ['en' => ['title' => 'Buy {type_lc} {city_in}', 'description' => '']]])->assertRedirect();
-        $this->assertSame('Buy apartments in Limassol | Learnician', $this->meta('/cyprus/en/properties/apartments/limassol')['title']);
+        $this->assertSame('Buy apartments in Limassol | Spiti.estate', $this->meta('/cyprus/en/properties/apartments/limassol')['title']);
         // description stays default; other languages untouched
         $this->assertStringStartsWith('4 properties', $this->meta('/cyprus/en/properties/apartments/limassol')['description']);
 
         $this->post('/admin/seo/meta/type_city', ['templates' => ['en' => ['title' => '', 'description' => '']]])->assertRedirect();
         $this->assertSame(0, MetaTemplate::count());
-        $this->assertSame('Apartments for sale in Limassol from €389,000 | Learnician', $this->meta('/cyprus/en/properties/apartments/limassol')['title']);
+        $this->assertSame('Apartments for sale in Limassol from €389,000 | Spiti.estate', $this->meta('/cyprus/en/properties/apartments/limassol')['title']);
 
         $p = Property::where('title->en', 'Homer Residences Apartment 303')->first();
         $p->update(['meta_title' => ['en' => 'Hand-written: {title} for {price}'], 'meta_description' => ['en' => '', 'ru' => 'Только RU']]);

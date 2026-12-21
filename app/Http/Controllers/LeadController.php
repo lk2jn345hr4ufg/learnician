@@ -40,7 +40,7 @@ class LeadController extends Controller
             try {
                 Mail::raw(
                     "New request from {$lead->name}\nEmail: {$lead->email}\nPhone: {$lead->phone}\nPage: {$lead->page_url}\n\n{$lead->message}",
-                    fn ($m) => $m->to($to)->subject('Learnician: new request' . ($subject ? ' — ' . ($subject->tr('title') ?? $subject->tr('name')) : ''))
+                    fn ($m) => $m->to($to)->subject(config('app.brand') . ': new request' . ($subject ? ' — ' . ($subject->tr('title') ?? $subject->tr('name')) : ''))
                 );
             } catch (\Throwable $e) {
                 Log::warning('Lead email failed: ' . $e->getMessage());

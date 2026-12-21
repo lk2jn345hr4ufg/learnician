@@ -218,8 +218,9 @@ class DescriptionRewriter
         $languages = implode(', ', array_map(fn ($l) => "{$l} = " . self::LANGUAGE_NAMES[$l], $locales));
         $source = mb_substr(trim(preg_replace("/\n{3,}/", "\n\n", strip_tags(str_replace(['</p>', '<br>', '<br/>', '<br />', '</li>'], "\n", $source)))), 0, 6000);
 
+        $brand = config('app.brand');
         $system = <<<TXT
-You are a real-estate copywriter for Learnician, a catalogue of new-build properties.
+You are a real-estate copywriter for {$brand}, a catalogue of new-build properties.
 Rewrite the developer's description below into an ORIGINAL text for our website, in each requested language.
 
 Rules:
