@@ -26,12 +26,17 @@ class DomainMoveTest extends TestCase
             'https://www.learnician.com/cyprus/ru/blog' => 'https://spiti.estate/cyprus/ru/blog',
             'https://new.learnician.com/' => 'https://spiti.estate/',
             'https://www.spiti.estate/kz/ru' => 'https://spiti.estate/kz/ru',
+            'http://www.spiti.estate/' => 'https://spiti.estate/',
+            'http://www.spiti.estate/cyprus/en/project/12-x?a=1' => 'https://spiti.estate/cyprus/en/project/12-x?a=1',
+            'http://spiti.estate/cyprus/uk' => 'https://spiti.estate/cyprus/uk',
+            'http://learnician.com/cyprus/en' => 'https://spiti.estate/cyprus/en',
             'https://learnician.com/admin' => 'https://spiti.estate/admin',
         ] as $from => $to) {
             $this->get($from)->assertStatus(301)->assertRedirect($to);
         }
-        // the real domain works normally
+        // the real domain works normally (also when Cloudflare says the visitor came over https)
         $this->get('https://spiti.estate/cyprus/en')->assertOk();
+        $this->get('http://spiti.estate/cyprus/en', ['X-Forwarded-Proto' => 'https'])->assertOk();
     }
 
     public function test_brand_everywhere(): void
