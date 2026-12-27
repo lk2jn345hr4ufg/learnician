@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', $developer->name)
-@section('canonical', $developer->url())
+@section('canonical', $developer->url() . ($properties->currentPage() > 1 ? '?page=' . $properties->currentPage() : ''))
 @section('content')
 <div class="container-x pt-8">
     @include('partials.breadcrumbs', ['items' => [__($developer->isAgency() ? 'site.nav.agencies' : 'site.nav.developers') => route($developer->isAgency() ? 'agencies' : 'developers'), $developer->name => null]])
@@ -20,7 +20,12 @@
     </div>
 
     @if ($projects->isNotEmpty())
-        <h2 class="mt-12 text-2xl font-extrabold tracking-tight text-slate-900">{{ __('site.nav.projects') }}</h2>
+        <div class="mt-12 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ __('site.nav.projects') }} <span class="text-slate-400">{{ $projectsTotal }}</span></h2>
+            @if ($projectsTotal > $projects->count())
+                <a href="{{ route('projects', ['developer' => $developer->id]) }}" class="text-sm font-bold text-sea-700 hover:text-sea-900">{{ __('site.view_all') }} ({{ $projectsTotal }}) →</a>
+            @endif
+        </div>
         <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ($projects as $p) @include('partials.project-card', ['p' => $p]) @endforeach
         </div>

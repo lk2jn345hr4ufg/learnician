@@ -1,2 +1,5 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /login
+
+Sitemap: https://spiti.estate/sitemap.xml

@@ -23,22 +23,38 @@
     $pageTitle = isset($meta) ? $meta['title'] : ($sectionTitle !== '' ? $sectionTitle . ' — ' . config('app.brand') : config('app.brand') . ' — ' . __('site.tagline', ['country' => $market->tr('name')]));
     $pageDescription = isset($meta) ? $meta['description'] : (html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES | ENT_HTML5) ?: __('site.hero_text'));
     $canonicalUrl = html_entity_decode(trim($__env->yieldContent('canonical')), ENT_QUOTES | ENT_HTML5);
+    // No canonical of its own: the address without query filters (keeps ?page=N past page 1).
+    if ($canonicalUrl === '') {
+        $pageNo = (int) request()->query('page');
+        $canonicalUrl = url()->current() . ($pageNo > 1 ? '?page=' . $pageNo : '');
+    }
+    // A market with no listings yet (e.g. Kazakhstan): its catalogue pages stay out of Google until it has some.
+    $emptyMarket = request()->routeIs('home', 'properties', 'properties.type', 'properties.type.city', 'city', 'projects', 'developers', 'agencies')
+        && ! \Illuminate\Support\Facades\Cache::remember("market.{$market->id}.has_listings", 600,
+            fn () => \App\Models\Property::available()->where('country_id', $market->id)->exists());
+    $ogImage = trim($__env->yieldContent('og_image')) ?: asset('images/og-default.png');
 @endphp
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDescription }}">
-    @hasSection('canonical')<link rel="canonical" href="@yield('canonical')">@endif
-    @yield('robots')
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    @hasSection('robots')
+        @yield('robots')
+    @elseif ($emptyMarket)
+        <meta name="robots" content="noindex,follow">
+    @endif
     @if (isset($alternates))
         {{-- pages with their own list of translations (blog posts): hreflang only when a translation exists --}}
         @if (count($alternates) > 1)
             @foreach ($alternates as $l => $href)
                 <link rel="alternate" hreflang="{{ $l }}" href="{{ $href }}">
             @endforeach
+            <link rel="alternate" hreflang="x-default" href="{{ $alternates[$market->default_locale] ?? $alternates['en'] ?? reset($alternates) }}">
         @endif
     @elseif (request()->route()?->getName() && ! request()->routeIs('page'))
         @foreach ($market->locales as $l)
             <link rel="alternate" hreflang="{{ $l }}" href="{{ localized_url($market, $l) }}">
         @endforeach
+        <link rel="alternate" hreflang="x-default" href="{{ localized_url($market, $market->default_locale) }}">
     @endif
     <meta property="og:site_name" content="{{ config('app.brand') }}">
     <meta property="og:type" content="@yield('og_type', 'website')">
@@ -46,11 +62,13 @@
     <meta property="og:description" content="{{ $pageDescription }}">
     <meta property="og:url" content="{{ $canonicalUrl ?: url()->current() }}">
     <meta property="og:locale" content="{{ ['en' => 'en_US', 'uk' => 'uk_UA', 'ru' => 'ru_RU', 'he' => 'he_IL'][$loc] ?? $loc }}">
-    @if (trim($__env->yieldContent('og_image')))
-        <meta property="og:image" content="@yield('og_image')">
-        <meta name="twitter:card" content="summary_large_image">
-    @else
-        <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="{{ $ogImage }}">
+    <meta name="twitter:card" content="summary_large_image">
+    @if (request()->routeIs('home'))
+        {!! \App\Support\JsonLd::script(['@graph' => [
+            ['@type' => 'Organization', '@id' => url('/') . '#org', 'name' => config('app.brand'), 'url' => url('/'), 'logo' => asset('icon-512.png')],
+            ['@type' => 'WebSite', 'name' => config('app.brand'), 'url' => route('home'), 'inLanguage' => $loc, 'publisher' => ['@id' => url('/') . '#org']],
+        ]]) !!}
     @endif
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">

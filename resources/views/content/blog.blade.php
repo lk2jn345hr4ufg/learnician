@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title', __('site.blog_title'))
+@section('description', __('site.blog_meta', ['country' => $market->tr('name')]))
 @section('content')
 <div class="container-x pt-8">
     <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">{{ __('site.blog_title') }}</h1>

@@ -31,12 +31,17 @@ class CatalogController extends Controller
     public function home(Request $request)
     {
         $market = $request->attributes->get('market');
-        $latest = PropertySearch::query($market, [])->limit(12)->get();
+        // Home page: priced, available homes first (reserved and price-on-request after them).
+        $latest = PropertySearch::query($market, [])->reorder()
+            ->orderByRaw('CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END')
+            ->orderByRaw("CASE WHEN sale_status = 'available' THEN 0 ELSE 1 END")
+            ->orderByDesc('is_featured')->orderByDesc('published_at')->orderByDesc('id')
+            ->limit(12)->get();
         $cities = City::where('country_id', $market->id)->where('is_active', true)
-            ->withCount(['properties' => fn ($q) => $q->visible()])->orderBy('sort')->get()
+            ->withCount(['properties' => fn ($q) => $q->available()])->orderBy('sort')->get()
             ->filter(fn ($c) => $c->properties_count > 0);
         $developers = Developer::where('country_id', $market->id)->where('is_active', true)->developers()
-            ->withCount(['properties' => fn ($q) => $q->visible()])->orderByDesc('properties_count')->limit(12)->get();
+            ->withCount(['properties' => fn ($q) => $q->available()])->orderByDesc('properties_count')->limit(12)->get();
 
         return view('catalog.home', compact('latest', 'cities', 'developers') + $this->filterOptions($market));
     }

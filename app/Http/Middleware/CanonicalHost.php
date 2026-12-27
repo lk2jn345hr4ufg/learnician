@@ -26,6 +26,14 @@ class CanonicalHost
             return redirect()->away(rtrim((string) config('app.url'), '/') . $request->getRequestUri(), 301);
         }
 
+        // /cyprus/en/properties/ → /cyprus/en/properties (one URL per page; the query string is kept)
+        $path = $request->getPathInfo();
+        if ($path !== '/' && str_ends_with($path, '/') && $request->isMethodSafe()) {
+            $query = $request->getQueryString();
+
+            return redirect()->to(rtrim($request->getSchemeAndHttpHost() . $request->getBaseUrl() . rtrim($path, '/'), '/') . ($query ? '?' . $query : ''), 301);
+        }
+
         return $next($request);
     }
 }

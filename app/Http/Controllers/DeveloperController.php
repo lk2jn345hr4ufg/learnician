@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 
 class DeveloperController extends Controller
 {
+    /** Projects on a developer page; the rest are one click away in the projects catalogue. */
+    public const PROJECTS_SHOWN = 12;
+
     public function index(Request $request, ?string $city = null)
     {
         return $this->list($request, $city, 'developer');
@@ -29,7 +32,7 @@ class DeveloperController extends Controller
             ->when($cityModel, fn ($q) => $q->where(fn ($w) => $w
                 ->whereHas('properties', fn ($p) => $p->visible()->where('city_id', $cityModel->id))
                 ->orWhereHas('projects', fn ($p) => $p->visible()->where('city_id', $cityModel->id))))
-            ->withCount(['properties' => fn ($q) => $q->visible(), 'projects' => fn ($q) => $q->visible()])
+            ->withCount(['properties' => fn ($q) => $q->available(), 'projects' => fn ($q) => $q->visible()])
             ->orderBy('sort')->orderBy('name')->get();
 
         $cities = City::where('country_id', $market->id)->where('is_active', true)->orderBy('sort')->get();
@@ -50,11 +53,13 @@ class DeveloperController extends Controller
 
         $query = PropertySearch::query($market, PropertySearch::filters($request) + ['developer' => $dev->id]);
         $properties = (clone $query)->paginate(PropertySearch::PER_PAGE)->withQueryString();
-        $projects = $dev->projects()->visible()->where('country_id', $market->id)->with('city')->latest('published_at')->get();
+        $projectsQuery = $dev->projects()->visible()->where('country_id', $market->id);
+        $projectsTotal = (clone $projectsQuery)->count();
+        $projects = $projectsQuery->with('city')->orderByDesc('is_featured')->latest('published_at')->limit(self::PROJECTS_SHOWN)->get();
 
         return view('developers.show', [
-            'developer' => $dev, 'properties' => $properties, 'projects' => $projects,
-            'meta' => \App\Support\Meta::forDeveloper($dev, $market, $query, $properties->total(), $projects->count(), $properties->currentPage()),
+            'developer' => $dev, 'properties' => $properties, 'projects' => $projects, 'projectsTotal' => $projectsTotal,
+            'meta' => \App\Support\Meta::forDeveloper($dev, $market, $query, $properties->total(), $projectsTotal, $properties->currentPage()),
         ]);
     }
 }

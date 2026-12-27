@@ -52,6 +52,8 @@ class DomainMoveTest extends TestCase
             $this->assertFileExists(public_path($f));
         }
         $this->assertStringNotContainsString('Learnician', $html);
+        $this->seed(\Database\Seeders\DemoSeeder::class);
+        \Illuminate\Support\Facades\Cache::forget('sitemap.xml');
         $this->assertStringContainsString('<loc>https://spiti.estate/cyprus/en', $this->get('https://spiti.estate/sitemap.xml')->getContent());
     }
 

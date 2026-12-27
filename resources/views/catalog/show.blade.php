@@ -28,13 +28,15 @@
     @if ($p->isOffMarket())<meta name="robots" content="noindex,follow">@endif
 @endsection
 @push('head')
-<script type="application/ld+json">{!! json_encode(array_filter([
-    '@context' => 'https://schema.org', '@type' => 'Product', 'name' => $title,
-    'image' => array_slice($images, 0, 5), 'description' => strip_tags((string) $p->descriptionHtml()),
+{!! \App\Support\JsonLd::script([
+    '@type' => 'Product', 'name' => $title, 'url' => route('property', $p->routeSlug()),
+    'image' => array_slice($images, 0, 5), 'description' => \Illuminate\Support\Str::limit(trim(strip_tags((string) $p->descriptionHtml())), 5000),
+    'category' => $p->type?->tr('name'),
     'brand' => $p->developer ? ['@type' => 'Organization', 'name' => $p->developer->name] : null,
-    'offers' => $p->price ? ['@type' => 'Offer', 'price' => (float) $p->price, 'priceCurrency' => $p->currency,
+    'offers' => $p->price ? ['@type' => 'Offer', 'price' => (float) $p->price, 'priceCurrency' => $p->currency ?: 'EUR',
+        'url' => route('property', $p->routeSlug()),
         'availability' => in_array($p->sale_status, ['sold', 'off_market']) ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock'] : null,
-]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+]) !!}
 @endpush
 @section('content')
 <div class="container-x pt-8">

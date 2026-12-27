@@ -26,6 +26,11 @@ class ContentController extends Controller
         $locale = app()->getLocale();
         $post = Post::published()->where('locale', $locale)->where('slug', $slug)->first();
 
+        // An article written for another market lives at that market's address.
+        if ($post && $post->country_id && $post->country_id !== $market->id && ($home = Country::find($post->country_id)) && $home->is_active) {
+            return redirect()->to($post->url($home->code), 301);
+        }
+
         if (! $post) {
             // The article exists in another language only (e.g. the language switcher on an untranslated post):
             // its translation in this language if there is one, otherwise this language's home page — 301 either way.
@@ -36,11 +41,15 @@ class ContentController extends Controller
             return redirect()->to($translation ? $translation->url($market->code) : route('home'), 301);
         }
 
-        // hreflang / language switcher: only the languages this article really exists in
-        $alternates = $post->translations()->filter(fn ($t) => $market->supports($t->locale))
-            ->map(fn ($t) => $t->url($market->code))->put($locale, $post->url($market->code))->all();
+        // Articles shown in every market (no country) are one page: canonical = the first market that speaks the language.
+        $home = $post->country_id ? $market : (Country::where('is_active', true)->orderBy('sort')->get()->first(fn ($c) => $c->supports($locale)) ?? $market);
+        $canonical = $post->url($home->code);
 
-        return view('content.post', compact('post', 'alternates'));
+        // hreflang / language switcher: only the languages this article really exists in
+        $alternates = $post->translations()->filter(fn ($t) => $home->supports($t->locale))
+            ->map(fn ($t) => $t->url($home->code))->put($locale, $canonical)->all();
+
+        return view('content.post', compact('post', 'alternates', 'canonical'));
     }
 
     /** The business directory was removed: any /business… or /offline-business… URL → market home (301). */
@@ -71,6 +80,11 @@ class ContentController extends Controller
         $page = Page::where('slug', $slug)->where('is_published', true)
             ->orderByRaw('locale = ? desc', [$locale])->firstOrFail();
 
-        return view('content.page', compact('page'));
+        // One address per page and language (/{locale}/articles/{slug}); hreflang for the languages it exists in.
+        $canonical = route('page', [$locale, $slug]);
+        $alternates = Page::where('slug', $slug)->where('is_published', true)->pluck('locale')->unique()
+            ->mapWithKeys(fn ($l) => [$l => route('page', [$l, $slug])])->all();
+
+        return view('content.page', compact('page', 'canonical', 'alternates'));
     }
 }

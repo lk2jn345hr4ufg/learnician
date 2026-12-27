@@ -15,6 +15,7 @@ class ProjectController extends Controller
         $projects = Project::visible()->where('country_id', $market->id)->with(['city', 'developer'])
             ->when($request->integer('city'), fn ($q, $c) => $q->where('city_id', $c))
             ->when($request->integer('type'), fn ($q, $t) => $q->where('property_type_id', $t))
+            ->when($request->integer('developer'), fn ($q, $d) => $q->where('developer_id', $d))
             ->orderByDesc('is_featured')->latest('published_at')
             ->paginate(24)->withQueryString();
 
