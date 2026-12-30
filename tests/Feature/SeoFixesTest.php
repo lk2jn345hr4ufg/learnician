@@ -49,6 +49,15 @@ class SeoFixesTest extends TestCase
         $this->assertSame(1, $ld['BreadcrumbList']['itemListElement'][0]['position']);
     }
 
+    public function test_project_has_product_with_aggregate_offer_and_gallery_alts(): void
+    {
+        $proj = Project::visible()->whereNotNull('price_from')->first();
+        $html = $this->get('/cyprus/en/project/' . $proj->routeSlug())->assertOk()->getContent();
+        $ld = collect($this->jsonLd($html))->keyBy('@type');
+        $this->assertSame('AggregateOffer', $ld['Product']['offers']['@type']);
+        $this->assertStringNotContainsString(' alt="" ', $html);
+    }
+
     public function test_home_has_organization_and_website(): void
     {
         $ld = $this->jsonLd($this->get('/cyprus/en')->getContent());
@@ -150,12 +159,20 @@ class SeoFixesTest extends TestCase
         $lim = City::whereSlug('limassol')->first();
         $available = Property::available()->where('city_id', $lim->id)->count();
         Property::visible()->where('city_id', $lim->id)->first()->update(['sale_status' => 'sold']);
+        $office = Property::available()->first()->replicate();
+        $office->title = ['en' => 'Heart — Unit Office A601'];
+        $office->slug = 'heart-office';
+        $office->price = 9999999;
+        $office->is_featured = true;
+        $office->save();
+        $available = Property::available()->where('city_id', $lim->id)->count() + 1; // +1: the one just sold
 
         $home = $this->get('/cyprus/en')->assertOk();
         $cities = $home->viewData('cities');
         $this->assertSame($available - 1, $cities->firstWhere('id', $lim->id)->properties_count);
 
         $latest = $home->viewData('latest');
+        $this->assertFalse($latest->contains(fn ($p) => str_contains($p->tr('title'), 'Office')));
         $firstUnpriced = $latest->search(fn ($p) => ! $p->price);
         if ($firstUnpriced !== false) {
             $this->assertTrue($latest->slice($firstUnpriced)->every(fn ($p) => ! $p->price));

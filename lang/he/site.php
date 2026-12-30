@@ -35,6 +35,7 @@ return [
     'blog_meta' => 'מדריכים לרכישת נדל"ן חדש: :country, מיסים, תושבות, משכנתאות, אזורים ויזמים.',
     'developers_meta' => 'יזמי נדל"ן :place: פרויקטים חדשים, יחידות זמינות ומחירים בקטלוג אחד — :site.',
     'agencies_meta' => 'סוכנויות נדל"ן :place המוכרות נכסים חדשים: נכסים ומחירים עדכניים — :site.',
+    'blog_seo_title' => 'בלוג נדל"ן: :country — רכישה, מיסים ואזורים',
     'home' => 'דף הבית', 'properties_in' => ':type ב:city', 'by_type_city' => 'חיפוש לפי סוג ועיר', 'type_in_cities' => ':type לפי עיר', 'types_in_city' => 'סוגי נכסים ב:city',
     'properties_all' => 'נכסים למכירה', 'website' => 'אתר', 'phone' => 'טלפון',
     'footer_text' => 'זירת נדל"ן חדש מקבלן.', 'rights' => 'כל הזכויות שמורות.',

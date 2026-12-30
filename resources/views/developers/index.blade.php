@@ -4,7 +4,7 @@
     $route = $agency ? 'agencies' : 'developers';
     $heading = $currentCity ? __($agency ? 'site.agencies_in' : 'site.developers_in', ['city' => $currentCity->tr('name')]) : __($agency ? 'site.agencies_title' : 'site.developers_title');
 @endphp
-@section('title', $heading)
+@section('title', ($currentCity ?? null) ? $heading : $heading . ' ' . \App\Support\Meta::inForm($market))
 @section('description', __($agency ? 'site.agencies_meta' : 'site.developers_meta', ['place' => \App\Support\Meta::inForm($currentCity ?? $market), 'site' => config('app.brand')]))
 @section('content')
 <div class="container-x pt-8">

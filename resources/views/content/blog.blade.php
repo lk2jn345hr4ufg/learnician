@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __('site.blog_title'))
+@section('title', __('site.blog_seo_title', ['country' => $market->tr('name')]))
 @section('description', __('site.blog_meta', ['country' => $market->tr('name')]))
 @section('content')
 <div class="container-x pt-8">

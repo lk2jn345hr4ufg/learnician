@@ -35,6 +35,7 @@ return [
     'blog_meta' => 'Guides to buying new-build property in :country: taxes, residency, mortgages, areas and developers.',
     'developers_meta' => 'Property developers :place: their new-build projects, available units and prices, all in one catalogue — :site.',
     'agencies_meta' => 'Real estate agencies :place selling new-build property: current listings and prices — :site.',
+    'blog_seo_title' => ':country property blog: buying guides, taxes and areas',
     'home' => 'Home', 'properties_in' => ':type in :city', 'by_type_city' => 'Browse by type and city', 'type_in_cities' => ':type by city', 'types_in_city' => 'Property types in :city',
     'properties_all' => 'Properties for sale', 'website' => 'Website', 'phone' => 'Phone',
     'footer_text' => 'New-build real estate marketplace.', 'rights' => 'All rights reserved.',

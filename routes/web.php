@@ -98,4 +98,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('seo/meta/{type}', [Admin\MetaTemplateController::class, 'update'])->name('meta.update');
     Route::get('leads', [Admin\LeadController::class, 'index'])->name('leads');
     Route::post('leads/{lead}/toggle', [Admin\LeadController::class, 'toggle'])->name('leads.toggle');
+    Route::delete('leads/{lead}', [Admin\LeadController::class, 'destroy'])->name('leads.destroy');
+    Route::post('leads/bulk-delete', [Admin\LeadController::class, 'bulkDestroy'])->name('leads.bulk-delete');
 });

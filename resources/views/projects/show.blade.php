@@ -20,6 +20,13 @@
 @section('content')
 <div class="container-x pt-8">
     @include('partials.breadcrumbs', ['items' => [__('site.nav.projects') => route('projects'), $title => null]])
+    {!! \App\Support\JsonLd::script([
+        '@type' => 'Product', 'name' => $title, 'url' => route('project', $p->routeSlug()), 'image' => array_slice($images, 0, 5),
+        'description' => \Illuminate\Support\Str::limit(trim(strip_tags((string) $p->descriptionHtml())), 5000),
+        'brand' => $p->developer ? ['@type' => 'Organization', 'name' => $p->developer->name] : null,
+        'offers' => $p->price_from ? ['@type' => 'AggregateOffer', 'priceCurrency' => $p->currency ?: 'EUR',
+            'lowPrice' => (float) $p->price_from, 'highPrice' => (float) ($p->price_to ?: $p->price_from)] : null,
+    ]) !!}
     <div class="grid gap-8 lg:grid-cols-[1fr_360px]">
         <div class="min-w-0">
             @include('partials.gallery', ['images' => $images, 'alt' => $title])

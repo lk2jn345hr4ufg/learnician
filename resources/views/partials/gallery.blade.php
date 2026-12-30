@@ -18,9 +18,9 @@
     @if (count($images) > 1)
         <div class="grid auto-cols-[96px] grid-flow-col gap-2 overflow-x-auto p-2 [scrollbar-width:thin]">
             @foreach ($images as $i => $img)
-                <button type="button" data-gallery-thumb data-full="{{ $img }}" aria-label="Photo {{ $i + 1 }}"
+                <button type="button" data-gallery-thumb data-full="{{ $img }}" aria-label="{{ $i + 1 }} / {{ count($images) }}"
                     class="relative block h-16 w-24 overflow-hidden rounded-lg bg-slate-800 opacity-60 transition hover:opacity-100 {{ $i === 0 ? 'opacity-100 ring-2 ring-sand-400' : '' }}">
-                    <img src="{{ $img }}" alt="" loading="lazy" width="96" height="64" class="absolute inset-0 block h-full w-full object-cover">
+                    <img src="{{ $img }}" alt="{{ $alt }} — {{ $i + 1 }}" loading="lazy" width="96" height="64" class="absolute inset-0 block h-full w-full object-cover">
                 </button>
             @endforeach
         </div>

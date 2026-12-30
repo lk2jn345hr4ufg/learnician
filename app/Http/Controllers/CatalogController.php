@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\View;
 
 class CatalogController extends Controller
 {
+    /** Offices, shops etc. sold inside residential projects: not shown on the home page. */
+    private const COMMERCIAL_WORDS = ['Office', 'Shop', 'Retail', 'Commercial', 'Warehouse', 'Showroom'];
+
     /** "/" shows the default market home (as the old site did). */
     public function root(Request $request)
     {
@@ -33,6 +36,7 @@ class CatalogController extends Controller
         $market = $request->attributes->get('market');
         // Home page: priced, available homes first (reserved and price-on-request after them).
         $latest = PropertySearch::query($market, [])->reorder()
+            ->where(fn ($q) => collect(self::COMMERCIAL_WORDS)->each(fn ($w) => $q->where('properties.title', 'not like', "%{$w}%")))
             ->orderByRaw('CASE WHEN price IS NULL OR price <= 0 THEN 1 ELSE 0 END')
             ->orderByRaw("CASE WHEN sale_status = 'available' THEN 0 ELSE 1 END")
             ->orderByDesc('is_featured')->orderByDesc('published_at')->orderByDesc('id')
